@@ -19,7 +19,7 @@ import { ExploreBar } from './explore-bar';
       } @else {
         <app-explore-bar />
 
-        <section class="sh-card sh-plate" data-ui="deposits-panel">
+        <section class="sh-card sh-plate" data-ui="deposits-panel" style="margin-top: 10px" >
           <div class="sh-row">
             <h2 class="sh-title mb-0"><i class="bi bi-box-seam me-2"></i>Depósitos</h2>
             <span class="sh-muted" title="Tempo até as ofertas mudarem" data-ui="deposits-countdown">

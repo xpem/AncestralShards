@@ -170,6 +170,8 @@ h1, h2, h3, .sh-title, .sh-level { font-family: var(--font-title); }
 .sh-bar-fill.stock { background: linear-gradient(90deg, #7b5cf0, #b06cff); }
 .sh-dep { border-top: 3px solid var(--el, var(--line-2)); padding: 1rem 1.1rem; }
 .sh-dep-done { opacity: .7; }
+.sh-dep-click { cursor: pointer; }
+.sh-dep-click:hover { border-color: var(--el, var(--line-2)); }
 .sh-dep .sh-bar, .sh-dep .sh-bar.thin { height: 8px; }
 .sh-dep .sh-title { font-size: 1.05rem; }
 .sh-dep-extract { margin-top: .8rem; padding: .7rem .8rem; border-radius: .8rem; background: var(--inset); border: 1px solid var(--line); }
@@ -178,6 +180,9 @@ h1, h2, h3, .sh-title, .sh-level { font-family: var(--font-title); }
 .sh-gemrow { padding: .55rem .7rem; margin-top: .4rem; border-radius: .8rem; background: var(--inset); border: 1px solid var(--line); }
 .sh-gemrow.picked { border-color: var(--gold); }
 .sh-gemrow small { font-size: .72rem; }
+.sh-goal { font-size: .82rem; margin-bottom: .2rem; }
+.sh-order { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; font-size: .75rem; margin-top: .4rem; }
+.sh-order-btn { background: none; border: 0; color: var(--gold); padding: 0 .25rem; margin-left: .15rem; cursor: pointer; }
 .sh-mini { padding: .15rem .5rem; min-height: 32px; font-size: .75rem; }
 .sh-adv { color: #8ff0bd; }
 .sh-preview { margin-top: 1rem; padding: .8rem; border-radius: .9rem; background: var(--inset); border: 1px solid var(--line-2); }

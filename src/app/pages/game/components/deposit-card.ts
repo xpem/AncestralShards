@@ -9,7 +9,7 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
 @Component({
   selector: 'app-deposit-card',
   template: `
-    <section class="sh-card sh-dep" [class.sh-dep-done]="deposit().status === 'Depleted'" [style.--el]="element().color" [attr.data-ui]="'deposit-card-' + deposit().id">
+    <section class="sh-card sh-dep" [class.sh-dep-done]="deposit().status === 'Depleted'" [class.sh-dep-click]="clickable()" [style.--el]="element().color" [attr.data-ui]="'deposit-card-' + deposit().id" (click)="onCardClick($event)">
       <div class="sh-row">
         <h3 class="sh-title mb-0" [attr.data-ui]="'deposit-card-' + deposit().id + '-title'">
           <span class="sh-gem me-1" [style.background]="oreColor()"></span>{{ oreName() }}
@@ -73,10 +73,13 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
         }
       }
 
-      @if (deposit().status === 'Open' && deposit().canAttack) {
-        <button type="button" class="sh-btn sh-btn-block" [attr.data-ui]="'deposit-card-' + deposit().id + '-attack-btn'" [disabled]="store.busy()" (click)="attack.emit(deposit().id)">
+      @if (deposit().status === 'Open' && deposit().defenseCurrent > 0) {
+        <button type="button" class="sh-btn sh-btn-block" [attr.data-ui]="'deposit-card-' + deposit().id + '-attack-btn'" [disabled]="!deposit().canAttack || store.busy()" (click)="attack.emit(deposit().id)">
           <i class="bi bi-lightning-charge"></i> Continuar o ataque
         </button>
+        @if (!deposit().canAttack) {
+          <small class="sh-short d-block mt-1" [attr.data-ui]="'deposit-card-' + deposit().id + '-attack-note'">{{ attackNote() }}</small>
+        }
       }
 
       @if (deposit().canMine) {
@@ -148,6 +151,16 @@ export class DepositCard {
   });
 
   // ---- Ataque ----
+
+  /** O cartão inteiro abre a tela de ataque quando dá para atacar (atalho do botão, que continua lá). */
+  protected clickable = computed(() => this.deposit().canAttack && !this.store.busy());
+
+  protected onCardClick(event: Event): void {
+    if (!this.clickable()) return;
+    // Cliques nos botões e nos campos do cartão têm a ação própria (trocar, extrair, ir à oficina).
+    if ((event.target as HTMLElement).closest('button, a, input')) return;
+    this.attack.emit(this.deposit().id);
+  }
 
   /** Por que não dá para atacar (os campos vêm do servidor; o limite de abertos é `deposits.maxOpen`). */
   protected attackNote = computed(() => {
