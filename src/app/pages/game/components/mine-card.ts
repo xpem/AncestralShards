@@ -34,7 +34,7 @@ import { ProductionPanel } from './production-panel';
           <span class="mine-upgrade-title">Vagonete <b>nv. {{ mine().cartLevel }}</b></span>
           @if (upgrade(); as up) {
             @if (up.next) {
-              <button type="button" class="sh-btn-ghost" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-upgrade-btn'" [disabled]="!canUpgrade() || store.busy()"
+              <button type="button" class="sh-btn-ghost" [class.ready]="canUpgrade()" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-upgrade-btn'" [disabled]="!canUpgrade() || store.busy()"
                       (click)="store.upgradeCart(mine().mineNumber)">
                 <i class="bi bi-arrow-up-circle"></i> Ampliar
               </button>

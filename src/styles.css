@@ -107,6 +107,15 @@ h1, h2, h3, .sh-title, .sh-level { font-family: var(--font-title); }
   background: var(--accent-soft); border: 1px solid var(--line-2); color: var(--text);
 }
 .sh-btn-ghost:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-2); }
+/* Há recursos para ampliar: destaque discreto para chamar o toque. */
+.sh-btn-ghost.ready:not(:disabled) { border-color: var(--gold); color: var(--gold-2); animation: sh-ready-glow 2s ease-in-out infinite; }
+@keyframes sh-ready-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 197, 77, 0); }
+  50% { box-shadow: 0 0 10px 2px rgba(255, 197, 77, .45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-btn-ghost.ready:not(:disabled) { animation: none; box-shadow: 0 0 8px 1px rgba(255, 197, 77, .35); }
+}
 .mine-card .sh-actions { grid-template-columns: 1fr auto; }
 .mine-card .sh-btn-x10 { min-width: 64px; }
 
