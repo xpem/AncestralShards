@@ -4,11 +4,17 @@ import { GameStore } from '../../../services/game.store';
 import { requirementText } from '../../../shared/deposit-info';
 import { oreLabel } from '../../../shared/ore-info';
 
-const SKILL_POINT_MISSIONS: MissionType[] = ['CartTraining', 'DoubleDropTraining', 'OpenWorkshop', 'OpenDeposits', 'DoubleLuck'];
+const SKILL_POINT_MISSIONS: MissionType[] = [
+  'CartTraining', 'DoubleDropTraining', 'OpenWorkshop', 'OpenDeposits', 'DoubleLuck',
+  'MaxEnergyTraining', 'GemAttackTraining', 'MaxExploreTraining',
+];
 /** Missões que pedem um ponto numa skill com pré-requisito (o requisito vem de `skills[].nextRequirement`). */
-const GATED_SKILL: Partial<Record<MissionType, SkillType>> = { OpenWorkshop: 'Workshop', OpenDeposits: 'Deposits' };
+const GATED_SKILL: Partial<Record<MissionType, SkillType>> = {
+  OpenWorkshop: 'Workshop', OpenDeposits: 'Deposits',
+  MaxEnergyTraining: 'MaxEnergy', GemAttackTraining: 'GemAttack', MaxExploreTraining: 'MaxExploreEnergy',
+};
 /** Missões que se cumprem na aba de depósitos. */
-const DEPOSIT_MISSIONS: MissionType[] = ['FirstAttack', 'VaultOpened', 'Extractor'];
+const DEPOSIT_MISSIONS: MissionType[] = ['FirstAttack', 'VaultOpened', 'Extractor', 'DepositDepleted'];
 
 @Component({
   selector: 'app-mission-list',

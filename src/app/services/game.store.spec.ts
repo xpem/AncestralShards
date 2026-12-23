@@ -107,6 +107,30 @@ describe('GameStore', () => {
     expect(store.elementMultiplier('Fire', 'Fire')).toBe(1);
   });
 
+  it('gemAttackBonus usa o nível da skill e o bônus por nível do servidor', () => {
+    expect(store.gemAttackBonus()).toBe(0);
+    store.skills.set([{ type: 'GemAttack', level: 5, maxLevel: 10, nextRequirement: null }]);
+    store.combat.set({ energyPerCounterPoint: 3, effectiveness: [], gemAttackBonusPerLevel: 0.02 });
+    expect(store.gemAttackBonus()).toBeCloseTo(0.1);
+    store.combat.set({ energyPerCounterPoint: 3, effectiveness: [] });
+    expect(store.gemAttackBonus()).toBe(0);
+  });
+
+  it('recarrega uma vez quando a defesa de um depósito regenera', () => {
+    const load = spyOn(store, 'load').and.resolveTo();
+    const check = () => (store as unknown as { checkRollovers(): void }).checkRollovers();
+    const at = (ms: number) => [deposit({ nextDefenseRegenAtUtc: new Date(Date.now() + ms).toISOString() })];
+    const far = { resetsAtUtc: new Date(Date.now() + 86_400_000).toISOString() };
+
+    store.deposits.set(block(at(3_600_000), far));
+    check();
+    expect(load).not.toHaveBeenCalled();
+    store.deposits.set(block(at(-1000), far));
+    check();
+    check();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('depositsBadge conta os prontos para extrair', () => {
     store.deposits.set(block([deposit({ id: 1, canMine: true }), deposit({ id: 2 })]));
     expect(store.depositsBadge()).toBe(1);
@@ -141,6 +165,7 @@ describe('GameStore', () => {
     expect(store.deposits()!.openCount).toBe(1);
     expect(store.missions()[0].status).toBe('Completed');
     expect(store.depositsBadge()).toBe(1);
+    expect(store.attackResult()?.damageDealt).toBe(100);
   });
 
   function stateStub(me: Player = player()) {
@@ -208,6 +233,7 @@ describe('GameStore', () => {
     expect(store.inventory()).toEqual([{ oreType: 'Quartz', quantity: 7 }]);
     expect(store.cartNow(store.mines()[0])).toBe(10);
     expect(store.lastMine()?.toCart).toBe(true);
+    expect(store.notice()?.text).toBe('10× minerado: +10 Quartzo (no vagonete) · +10 XP');
   });
 
   it('servidor antigo (sem `cart`) continua somando ao inventário', async () => {
@@ -223,6 +249,49 @@ describe('GameStore', () => {
 
     expect(store.inventory()).toEqual([{ oreType: 'Quartz', quantity: 17 }]);
     expect(store.lastMine()?.toCart).toBe(false);
+  });
+
+  it('renomear aplica a mina da resposta, sem refazer o state', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.mines.set([{ ...cartMine(12), name: null }]);
+    const done = store.renameMine(1, 'Toca do Rubi');
+    await Promise.resolve();
+    const req = http.expectOne('/api/Shards/mines/1/rename');
+    expect(req.request.body).toEqual({ name: 'Toca do Rubi' });
+    req.flush({ mine: { ...cartMine(12), asOfMs: undefined, name: 'Toca do Rubi' } });
+    await done;
+
+    expect(store.mines()[0].name).toBe('Toca do Rubi');
+    expect(store.cartNow(store.mines()[0])).toBe(12);
+    expect(store.notice()?.text).toBe('Mina 1 agora se chama Toca do Rubi.');
+    http.expectNone('/api/Shards/state');
+  });
+
+  it('renomear conclui a missão que veio na resposta', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.mines.set([{ ...cartMine(0), name: null }]);
+    const done = store.renameMine(1, 'Toca');
+    await Promise.resolve();
+    const mission = { type: 'NameMine', name: 'Batismo', description: '', status: 'Completed', progress: 1, goal: 1, reward: { xp: 10, ores: [] } };
+    http.expectOne('/api/Shards/mines/1/rename').flush({ mine: { ...cartMine(0), asOfMs: undefined, name: 'Toca' }, missions: [mission] });
+    await done;
+
+    expect(store.missions().map((m) => m.type)).toEqual(['NameMine']);
+    expect(store.notice()?.text).toBe('Missão concluída: Batismo');
+  });
+
+  it('renomear com InvalidMineName avisa e mantém o nome', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const done = store.renameMine(1, 'x');
+    await Promise.resolve();
+    http.expectOne('/api/Shards/mines/1/rename').flush({ code: 'InvalidMineName', message: 'x' }, { status: 400, statusText: 'Bad Request' });
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/Shards/state').flush({ ...stateStub(), mines: [{ ...cartMine(0), name: 'Antigo' }] });
+    expect(await done).toBeNull();
+    expect(store.notice()?.kind).toBe('error');
+    expect(store.mines()[0].name).toBe('Antigo');
   });
 
   it('na virada da semana reconsulta o state uma vez', async () => {

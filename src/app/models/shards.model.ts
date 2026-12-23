@@ -1,7 +1,8 @@
 export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst';
 export type OreKind = 'Currency' | 'Gem' | 'Exclusive';
 export type Element = 'Neutral' | 'Fire' | 'Water' | 'Wind';
-export type SkillType = 'DoubleDrop' | 'MineSlots' | 'CartCapacity' | 'Workshop' | 'Deposits';
+export type SkillType = 'DoubleDrop' | 'MineSlots' | 'CartCapacity' | 'Workshop' | 'Deposits' | 'GemAttack'
+  | 'MaxEnergy' | 'MaxExploreEnergy';
 export type ItemStage = 'Raw' | 'Polished' | 'Faceted';
 export type GemType = Exclude<OreType, 'Quartz'>;
 /** Estágios que atacam, defendem e saem da oficina (bruto não conta). */
@@ -11,8 +12,9 @@ export type MissionType =
   | 'CartTraining' | 'CartUpgrade' | 'OpenWorkshop' | 'FirstPolish' | 'FirstFacet'
   | 'Diversification' | 'Collector' | 'PolishBatch' | 'FullSet' | 'FacetBatch'
   | 'ThirdMine' | 'FullCart' | 'DoubleLuck' | 'FirstAttack' | 'VaultOpened' | 'Extractor'
-  | 'DoubleDropTraining' | 'CartLevel3' | 'OpenDeposits';
-export type DailyMissionType = 'Login' | 'Energy' | 'Cart' | 'Quartz' | 'Gems' | 'Polish' | 'Facet';
+  | 'DoubleDropTraining' | 'CartLevel3' | 'OpenDeposits' | 'NameMine' | 'MaxEnergyTraining' | 'DepositDepleted'
+  | 'GemAttackTraining' | 'MaxExploreTraining' | 'CartLevel6';
+export type DailyMissionType = 'Login' | 'Energy' | 'Cart' | 'Quartz' | 'Gems' | 'Polish' | 'Facet' | 'Explore';
 export type MissionStatus = 'Active' | 'Completed' | 'Claimed';
 
 export interface OreAmount { oreType: OreType; quantity: number; }
@@ -32,12 +34,16 @@ export interface SkillRequirement {
 }
 export interface Skill {
   type: SkillType; level: number; maxLevel: number;
+  /** Pontos que cada nível soma ao teto da barra (só nas skills de energia). */
+  pointsPerLevel?: number | null;
   /** `null` no nível máximo ou quando a skill não tem pré-requisito. */
   nextRequirement: SkillRequirement | null;
 }
 export interface MineState {
   mineNumber: number; production: OreType; cartLevel: number; cartCapacity: number; cartAmount: number;
   cartFullAtUtc: string | null; oresPerMinute: number;
+  /** Nome dado pelo jogador; `null` = padrão "Mina N". Ausente = servidor antigo, que ainda não renomeia. */
+  name?: string | null;
 }
 export interface MissionReward { xp: number; ores: OreAmount[]; }
 export interface Mission {
@@ -86,7 +92,11 @@ export interface OreInfo {
   attack: OreAttack[]; defense: OreDefense[];
 }
 export interface Effectiveness { attacker: Element; defender: Element; multiplier: number; }   // par ausente vale 1
-export interface Combat { effectiveness: Effectiveness[]; energyPerCounterPoint: number; }
+export interface Combat {
+  effectiveness: Effectiveness[]; energyPerCounterPoint: number;
+  /** Dano a mais das gemas atacantes por nível da skill GemAttack (0,02 = +2%). Ausente em servidor antigo. */
+  gemAttackBonusPerLevel?: number;
+}
 
 // ---- Depósitos (minas finitas) ----
 export type DepositStatus = 'Sealed' | 'Open' | 'Depleted' | 'Expired';
@@ -106,6 +116,8 @@ export interface Deposit {
   status: DepositStatus; canRotate: boolean; canAttack: boolean; canMine: boolean;
   /** Contra-ataque por ponto de dano (0,05 = 5%). */
   counterRatio: number;
+  /** Próximo passo da regeneração da defesa derrubada: quando e quantos pontos. `null` = não regenera; ausente em servidor antigo. */
+  nextDefenseRegenAtUtc?: string | null; nextDefenseRegen?: number;
   /** Fim da oferta intocada (virada da semana); `null` se já foi atacada. */
   expiresAtUtc: string | null;
   /** Unidades do minério extraídas por PONTO de energia de exploração. */
@@ -141,6 +153,8 @@ export interface MineDepositRequest { times?: number; }
 export interface MineDepositResult {
   units: number; drops: OreAmount[]; xpGained: number; levelUp: boolean; energyCost: number; depleted: boolean;
   deposit: Deposit; inventory: OreAmount[]; player: Player; deposits: DepositsState; missions: Mission[];
+  /** Ausente = servidor antigo, sem a diária `Explore`. */
+  dailyMissions?: DailyMission[];
 }
 
 /** Códigos de erro do servidor (`{ code, message }`). */
@@ -151,7 +165,7 @@ export const SHARDS_ERROR_CODES = [
   'InvalidGem', 'InvalidStage', 'WorkshopLocked', 'DailyNotFound', 'DailyNotCompleted', 'DailyAlreadyClaimed',
   'ChestNotReady', 'ChestAlreadyClaimed', 'DepositNotFound', 'DepositNotRotatable', 'DepositExpired',
   'DepositDefenseBroken', 'DepositDepleted', 'TooManyOpenDeposits', 'NotEnoughExploreEnergy', 'InvalidAttack',
-  'DepositDefenseActive', 'CartFull', 'SkillLocked',
+  'DepositDefenseActive', 'CartFull', 'SkillLocked', 'InvalidMineName',
 ] as const;
 export type ShardsErrorCode = (typeof SHARDS_ERROR_CODES)[number];
 
@@ -179,6 +193,9 @@ export interface CollectCartResult {
 }
 export interface SetProductionRequest { focus: OreType; }
 export interface SetProductionResult { mine: MineState; collected: OreAmount[]; spent: OreAmount[]; inventory: OreAmount[]; missions: Mission[]; }
+export interface RenameMineRequest { name: string | null; }             // null = volta ao padrão
+/** `missions` ausente = servidor antigo, sem a missão `NameMine`. */
+export interface RenameMineResult { mine: MineState; missions?: Mission[]; }
 export interface UpgradeCartResult { mine: MineState; collected: OreAmount[]; spent: OreAmount[]; inventory: OreAmount[]; missions: Mission[]; }
 export interface UnlockMineResult { mine: MineState; inventory: OreAmount[]; missions: Mission[]; }
 export interface DistributeSkillRequest { skillType: SkillType; }

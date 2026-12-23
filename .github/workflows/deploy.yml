@@ -29,6 +29,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Os testes usam o Google Chrome instalado no servidor do runner.
+      - name: Check Chrome
+        run: |
+          google-chrome --version || { echo "Instale o google-chrome-stable no servidor do runner."; exit 1; }
+
+      # Se algum teste falhar, o job para aqui e nada é publicado.
+      - name: Test
+        run: npm test -- --watch=false --progress=false --browsers=ChromeHeadlessNoSandbox
+
       - name: Build
         run: npm run build -- --configuration production
 

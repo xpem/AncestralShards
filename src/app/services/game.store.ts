@@ -3,15 +3,16 @@ import { firstValueFrom } from 'rxjs';
 import {
   AttackRequest, AttackResult, ClaimMissionResult, CollectCartResult, Combat, CraftedStage, CraftResult, DailyClaimResult, DailyMission, DailyMissionType, DailyState,
   DepositsState, Element, GemType, InventoryItem, ItemStage, WorkshopRecipe, DistributeSkillResult, MineCartUpgrade, MineDepositResult, MineState, Mission, MissionType,
-  NextMine, MineSlots, OreAmount, OreInfo, OreType, Player, ProductionOption, RotateDepositResult, SetProductionResult, ShardsState, Skill, SkillType, UnlockMineResult,
+  NextMine, MineSlots, OreAmount, OreInfo, OreType, Player, ProductionOption, RenameMineResult, RotateDepositResult, SetProductionResult, ShardsState, Skill, SkillType, UnlockMineResult,
   UpgradeCartResult,
 } from '../models/shards.model';
 import { ShardsApi } from './shards-api';
+import { mineLabel } from '../shared/mine-name';
 import { oreLabel, stageLabel } from '../shared/ore-info';
 export { stageLabel };
 import { describeError, messageForCode } from './shards-errors';
 
-/** Única constante do front: limite de `times` por requisição (contrato, seção 8). */
+/** Limite de `times` por requisição (contrato, seção 8). */
 export const MAX_TIMES = 100;
 
 /** Pausa entre as requisições de mineração por clique: ~20 a cada 10 s, abaixo do limite de 30. */
@@ -80,6 +81,8 @@ export class GameStore {
   readonly deposits = signal<DepositsState | null>(null);
   /** Inventário completo (todos os estágios); só muda com o craft, então vem de `GET /inventory`. */
   readonly fullInventory = signal<InventoryItem[]>([]);
+  /** Último ataque feito, enquanto o resultado está na tela. */
+  readonly attackResult = signal<AttackResult | null>(null);
 
   // ---- Navegação ----
   readonly tab = signal<GameTab>('mines');
@@ -124,6 +127,8 @@ export class GameStore {
   /** Dia das diárias e semana dos depósitos já recarregados na virada (evita repetir o `load()` a cada segundo). */
   private rolloverDay: string | null = null;
   private rolloverWeek: string | null = null;
+  /** Último passo de regeneração de defesa já recarregado (ms). */
+  private regenSeen = 0;
   private onVisibility = () => {
     if (document.visibilityState === 'visible') void this.load();
   };
@@ -178,6 +183,9 @@ export class GameStore {
     return this.combat()?.effectiveness.find((e) => e.attacker === attacker && e.defender === defender)?.multiplier ?? 1;
   }
 
+  /** Aumento do dano das gemas atacantes pela skill GemAttack (0,2 = +20%). Só informativo: o servidor calcula o dano. */
+  readonly gemAttackBonus = computed(() => (this.skill('GemAttack')?.level ?? 0) * (this.combat()?.gemAttackBonusPerLevel ?? 0));
+
   /** Minério estimado no vagonete agora (o servidor arredonda para baixo: mostre "≈"). */
   cartNow(mine: MineView): number {
     const grown = ((this.nowMs() - mine.asOfMs) / 60000) * mine.oresPerMinute;
@@ -218,7 +226,11 @@ export class GameStore {
     const weekDue = !!w && this.rolloverWeek !== w.weekStart && now >= Date.parse(w.resetsAtUtc);
     if (dayDue) this.rolloverDay = d.day;
     if (weekDue) this.rolloverWeek = w.weekStart;
-    if (dayDue || weekDue) void this.load();
+    // A defesa que volta bloqueia a extração: reconsulta quando o passo chega.
+    const regen = Math.max(0, ...(w?.items ?? []).map((x) => Date.parse(x.nextDefenseRegenAtUtc ?? '')).filter((at) => at <= now));
+    const regenDue = regen > this.regenSeen;
+    if (regenDue) this.regenSeen = regen;
+    if (dayDue || weekDue || regenDue) void this.load();
   }
 
   /** Recarrega o `GET /Shards/state` (na fila, para não correr com ações em andamento). */
@@ -307,8 +319,11 @@ export class GameStore {
     this.inFlight.set(0);
     this.flying.set({});
     if (summary.times > 0) this.lastMine.set(summary);
-    if (summary.levelUp) this.notify('success', 'Você subiu de nível!');
-    this.announceCompleted(completed);
+    // Um toast só (o `notice` é um slot único): o que foi minerado, o nível e a missão concluída.
+    if (summary.times > 0) {
+      const mission = completed ? ` · Missão concluída: ${completed}` : '';
+      this.notify('success', formatMineSummary(summary) + mission);
+    }
     if (!failure) return;
 
     this.fail(failure);
@@ -345,7 +360,18 @@ export class GameStore {
       this.inventory.set(res.inventory);
       this.mergeMissions(res.missions);
       await this.fetchState();
-      this.notify('success', `Mina ${mineNumber} agora produz ${oreLabel(focus)}.`);
+      this.notify('success', `${mineLabel(res.mine)} agora produz ${oreLabel(focus)}.`);
+      return res;
+    });
+  }
+
+  /** `null` volta ao nome padrão. A resposta traz a mina inteira e as missões alteradas: não precisa refazer o state. */
+  renameMine(mineNumber: number, name: string | null): Promise<RenameMineResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.renameMine(mineNumber, name)));
+      this.applyCart(res.mine);
+      this.notify('success', res.mine.name ? `Mina ${mineNumber} agora se chama ${res.mine.name}.` : `Mina ${mineNumber} voltou ao nome padrão.`);
+      this.announceCompleted(this.mergeMissions(res.missions));
       return res;
     });
   }
@@ -356,7 +382,7 @@ export class GameStore {
       this.inventory.set(res.inventory);
       const completed = this.mergeMissions(res.missions);
       await this.fetchState();
-      this.notify('success', `Vagonete da Mina ${mineNumber} ampliado para ${res.mine.cartCapacity}.`);
+      this.notify('success', `${mineLabel(res.mine)}: vagonete ampliado para ${res.mine.cartCapacity}.`);
       this.announceCompleted(completed);
       return res;
     });
@@ -424,14 +450,14 @@ export class GameStore {
   attackDeposit(id: number, body: AttackRequest): Promise<AttackResult | null> {
     return this.act(async () => {
       const res = await this.withRetry(() => firstValueFrom(this.api.attackDeposit(id, { ...body, preview: false })));
+      // Fica na store: com a defesa em zero, a tela de ataque some assim que os depósitos mudam.
+      this.attackResult.set(res);
       this.player.set(res.player);
       this.fullInventory.set(res.inventory.items);
       this.inventory.set(res.inventory.items.filter((i) => i.stage === 'Raw').map((i) => ({ oreType: i.oreType, quantity: i.quantity })));
       this.deposits.set(res.deposits);
       const completed = this.mergeMissions(res.missions);
       await this.fetchState();
-      const cost = res.energyCost > 0 ? ` O contra-ataque custou ${res.energyCost} de energia de exploração.` : '';
-      this.notify('success', (res.broken ? 'Defesa derrubada! Pronto para extrair.' : `Ataque causou ${res.damageDealt} de dano.`) + cost);
       this.announceCompleted(completed);
       return res;
     });
@@ -449,7 +475,7 @@ export class GameStore {
       this.inventory.set(res.inventory);
       this.applyRawToFullInventory(res.inventory);
       this.deposits.set(res.deposits);
-      const completed = this.mergeMissions(res.missions);
+      const completed = this.mergeBoth(res.missions, res.dailyMissions);
       await this.fetchState();
       const parts = [`Extraído: ${formatOres(res.drops)} (+${res.xpGained} XP).`];
       if (res.depleted) parts.push('Depósito esgotado.');
@@ -670,6 +696,14 @@ function sumOres(base: OreAmount[], extra: OreAmount[]): OreAmount[] {
     else out.push({ ...e });
   }
   return out;
+}
+
+/** Texto do que um lote de mineração rendeu (toast e resumo da aba de minas). */
+export function formatMineSummary(s: MineSummary): string {
+  const drops = s.drops.map((d) => `+${d.quantity} ${oreLabel(d.oreType)}`).join(', ');
+  const where = s.toCart ? ' (no vagonete)' : '';
+  const extra = s.doubleDrops > 0 ? ` · ${s.doubleDrops} em dobro` : '';
+  return `${s.times}× minerado: ${drops}${where} · +${s.xpGained} XP${extra}${s.levelUp ? ' · Subiu de nível!' : ''}`;
 }
 
 export function formatOres(list: OreAmount[]): string {

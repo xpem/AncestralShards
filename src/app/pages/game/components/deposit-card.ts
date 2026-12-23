@@ -31,6 +31,12 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
         <div class="sh-bar-fill defense" [style.width.%]="percent(deposit().defenseCurrent, deposit().defenseMax)"></div>
       </div>
 
+      @if (deposit().nextDefenseRegenAtUtc; as at) {
+        <small class="sh-muted d-block mb-1" [attr.data-ui]="'deposit-card-' + deposit().id + '-regen'">
+          <i class="bi bi-shield-plus"></i> A defesa volta +{{ deposit().nextDefenseRegen }} em {{ countdown(at) }}
+        </small>
+      }
+
       <div class="sh-row">
         <span class="sh-muted">Estoque</span>
         <strong [attr.data-ui]="'deposit-card-' + deposit().id + '-stock'">{{ deposit().stockRemaining }} / {{ deposit().stockMax }}</strong>

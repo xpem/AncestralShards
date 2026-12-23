@@ -55,6 +55,7 @@ Para o usuário e o Claude citarem a mesma coisa na tela, todo componente e cont
 
 1. **Não coloque balanceamento no código.** Custos, chances, metas e recompensas vêm da API (`state.productions`, `state.nextMine`, `state.missions`).
    A única constante do front é o **limite de 100 do `times`** (o intervalo de energia vem em `player.secondsPerEnergy`).
+   Exceção de validação de texto, não de balanceamento: o limite de 20 caracteres do nome da mina (`MINE_NAME_MAX`).
 2. **Mineração:** aplique a resposta localmente (`player` + `drops` no inventário + missões mescladas por `type`). Nas demais ações, aplique o que veio e refaça o `GET /Shards/state`.
 3. **Use o `times`** para minerar em lote; o limite é de 30 requisições a cada 10 s (`429`). Nunca dispare um POST por clique sem controle.
 4. **Erros:** mapeie `code` → texto amigável em um único lugar. Em `409 ConcurrencyConflict`, repita a ação uma vez e refaça o `state`.
@@ -69,4 +70,19 @@ npm start              # ng serve, com o proxy apontando para o backend local
 ```
 
 O backend local: abrir `D:\Emanuel\Projetos\UniqueServer\UniqueServer` e rodar o projeto `UniqueServer` (perfil `https`, porta 44303 (https)).
-Banco de desenvolvimento: `Shards` no Postgres (migrations do módulo já aplicadas).
+Banco de desenvolvimento: **Postgres 17 local** (`localhost:5432`, usuário `shards_dev`), com os bancos `Shards` e `User_Management`.
+
+O backend só usa o banco local por causa dos *user secrets* do projeto `UniqueServer` (as cinco `ConnectionStrings`). O `appsettings.Development.json` aponta para o servidor, que é **produção**. Antes de testar, confira com `dotnet user-secrets list --project UniqueServer` (na pasta do backend) que todas apontam para `localhost`; se não apontarem, não altere dados.
+
+- Migrations do jogo: `dotnet ef database update --context ShardsDbctx --project Shards --startup-project UniqueServer`
+- `User_Management` não tem migrations: as tabelas vieram de `dotnet ef dbcontext script --context UserManagementDbCtx`.
+- Sem o Visual Studio: `dotnet run --no-launch-profile --urls https://localhost:44303` (pasta `UniqueServer/UniqueServer`, com `ASPNETCORE_ENVIRONMENT=Development`).
+
+### Conta de teste
+
+Conta do banco local, para testes no navegador. **Use esta e não crie outras.**
+
+- E-mail: `testuser@example.com`
+- Senha: `123456`
+
+No banco local as sessões podem alterar dados à vontade. Nunca use esta conta nem crie usuários contra o servidor.

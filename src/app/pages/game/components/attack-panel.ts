@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, input, output, signal,
 import { AttackRequest, AttackResult, CraftedStage, Deposit, GemStack, GemType, OreType } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
 import { describeError, messageForCode } from '../../../services/shards-errors';
-import { absorbPerUnit, counterPoints, missingDamage, unitsNeeded } from '../../../shared/attack-math';
+import { absorbPerUnit, bestCombination, counterPoints, missingDamage, stageCosts, unitsNeeded } from '../../../shared/attack-math';
 import { depositStatusLabel, formatPoints, tierLabel } from '../../../shared/deposit-info';
 import { ElementLook, elementLook, formatMultiplier, oreColor, oreLabel, stageLabel } from '../../../shared/ore-info';
 
@@ -27,7 +27,7 @@ interface Row {
   perUnit: number;
   /** Multiplicador elemental (informativo). */
   multiplier: number;
-  /** Dano (atacante) ou absorção (defensora) de uma unidade neste depósito, já com o elemento. */
+  /** Dano (atacante) ou absorção (defensora) de uma unidade neste depósito, já com o elemento e a habilidade Ataque das gemas. */
   effective: number;
   /** Unidades a mais desta pilha para cumprir o objetivo do lado dela. */
   needed: number;
@@ -58,8 +58,16 @@ interface Goal { total: number; covered: number; missing: number; }
         {{ perPoint() }} de energia de exploração por ponto.
       </small>
 
+      <button type="button" class="sh-btn-ghost mt-2" [attr.data-ui]="'attack-panel-' + deposit().id + '-best-btn'" [disabled]="rows('attack').length === 0 || store.busy()" (click)="pickBest()">
+        <i class="bi bi-magic"></i> Melhor combinação
+      </button>
+      <small class="sh-muted d-block mt-1">Escolhe o ataque e a defesa que gastam menos quartzo em lapidação. Você pode ajustar depois.</small>
+
       @for (side of sides; track side.id) {
         <h3 class="sh-attack-head" [attr.data-ui]="'attack-panel-' + deposit().id + '-' + side.id + '-title'">{{ side.title }}</h3>
+        @if (side.id === 'attack' && store.gemAttackBonus() > 0) {
+          <small class="sh-adv d-block mb-1" data-ui="attack-skill-bonus">Ataque das gemas: +{{ attackBonus() }}% de dano</small>
+        }
         @if (goal(side.id); as g) {
           <div class="sh-goal" [attr.data-ui]="'attack-' + side.id + '-goal'">
             <div class="sh-row">
@@ -194,6 +202,7 @@ export class AttackPanel {
   protected status = computed(() => depositStatusLabel(this.deposit().status));
   protected ratioPercent = computed(() => formatPoints(this.deposit().counterRatio * 100));
   protected perPoint = computed(() => this.store.combat()?.energyPerCounterPoint ?? 0);
+  protected attackBonus = computed(() => formatPoints(this.store.gemAttackBonus() * 100));
   protected maxExplore = computed(() => this.store.player()?.exploreMaxEnergy ?? 0);
 
   // ---- Seleção (a ordem do array é a ordem de uso enviada ao servidor) ----
@@ -219,7 +228,7 @@ export class AttackPanel {
     if (value <= 0) return null;
     const el = this.deposit().element;
     const multiplier = side === 'attack' ? this.store.elementMultiplier(info.element, el) : this.store.elementMultiplier(el, info.element);
-    const effective = side === 'attack' ? value * multiplier : absorbPerUnit(value, multiplier);
+    const effective = side === 'attack' ? value * multiplier * (1 + this.store.gemAttackBonus()) : absorbPerUnit(value, multiplier);
     return { info, value, multiplier, effective };
   }
 
@@ -292,6 +301,26 @@ export class AttackPanel {
   /** Soma só o que falta para o objetivo do lado, até onde o estoque der. */
   protected fill(side: Side, row: Row): void {
     this.change(side, row.ore, row.stage, Math.min(row.needed, row.free - row.picked));
+  }
+
+  /** Troca a seleção pela mais barata: primeiro o ataque, depois a defesa com as gemas que sobraram. */
+  protected pickBest(): void {
+    this.attackers.set([]);
+    this.defenders.set([]);
+    const defense = this.deposit().defenseCurrent;
+    this.attackers.set(this.bestPicks('attack', (damage) => missingDamage(defense, damage) === 0));
+    const counter = this.goal('defend').total;
+    this.defenders.set(this.bestPicks('defend', (absorbed) => unitsNeeded(counter - absorbed, 1) === 0));
+  }
+
+  private bestPicks(side: Side, isEnough: (total: number) => boolean): Pick[] {
+    const costs = stageCosts(this.store.workshop());
+    const rows = this.rows(side).sort((a, b) => b.effective - a.effective);
+    const units = bestCombination(
+      rows.map((r) => ({ available: r.free, perUnit: r.effective, cost: costs.get(r.stage) ?? 1 })),
+      isEnough,
+    );
+    return rows.map((r, i) => ({ ore: r.ore, stage: r.stage, quantity: units[i] })).filter((p) => p.quantity > 0);
   }
 
   protected moveUp(side: Side, ore: GemType, stage: CraftedStage): void {
@@ -424,6 +453,5 @@ export class AttackPanel {
     if (!res) return;
     this.attackers.set([]);
     this.defenders.set([]);
-    if (res.broken) this.closed.emit();
   }
 }

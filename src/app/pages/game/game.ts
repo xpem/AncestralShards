@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
-import { GameStore, GameTab } from '../../services/game.store';
-import { oreLabel } from '../../shared/ore-info';
+import { GameStore, GameTab, formatMineSummary } from '../../services/game.store';
 import { DailyPanel } from './components/daily-panel';
 import { DepositsPanel } from './components/deposits-panel';
 import { EnergyBar } from './components/energy-bar';
@@ -47,10 +46,6 @@ export class Game implements OnInit, OnDestroy {
 
   protected summary(): string {
     const l = this.store.lastMine();
-    if (!l) return '';
-    const drops = l.drops.map((d) => `+${d.quantity} ${oreLabel(d.oreType)}`).join(', ');
-    const extra = l.doubleDrops > 0 ? ` · ${l.doubleDrops} em dobro` : '';
-    const where = l.toCart ? ' (no vagonete)' : '';
-    return `${l.times}× minerado: ${drops}${where} · +${l.xpGained} XP${extra}${l.levelUp ? ' · Subiu de nível!' : ''}`;
+    return l ? formatMineSummary(l) : '';
   }
 }
