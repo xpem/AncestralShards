@@ -1,18 +1,22 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { OreAmount } from '../../../models/shards.model';
 import { GameStore, formatOres } from '../../../services/game.store';
 import { requirementText } from '../../../shared/deposit-info';
 import { formatDuration } from '../../../shared/format';
 import { elementLook, formatMultiplier } from '../../../shared/ore-info';
 import { AttackPanel } from './attack-panel';
+import { AttackResultView } from './attack-result';
 import { DepositCard } from './deposit-card';
 import { ExploreBar } from './explore-bar';
 
 /** Aba de depósitos: barra de exploração, ofertas da semana, depósitos em andamento e a tela de ataque. */
 @Component({
   selector: 'app-deposits-panel',
-  imports: [AttackPanel, DepositCard, ExploreBar],
+  imports: [AttackPanel, AttackResultView, DepositCard, ExploreBar],
   template: `
+    @if (store.attackResult(); as res) {
+      <app-attack-result [result]="res" (closed)="closeResult(res.broken)" />
+    }
     @if (store.deposits(); as d) {
       @if (attacking(); as dep) {
         <app-attack-panel [deposit]="dep" (closed)="attackingId.set(null)" />
@@ -75,7 +79,7 @@ import { ExploreBar } from './explore-bar';
     }
   `,
 })
-export class DepositsPanel implements OnInit {
+export class DepositsPanel implements OnInit, OnDestroy {
   protected store = inject(GameStore);
   protected attackingId = signal<number | null>(null);
   protected showGuide = signal(false);
@@ -119,7 +123,16 @@ export class DepositsPanel implements OnInit {
     return `use um ponto em Depósitos para liberar a raridade ${d.unlockedTier + 1}`;
   });
 
+  protected closeResult(broken: boolean): void {
+    this.store.attackResult.set(null);
+    if (broken) this.attackingId.set(null);
+  }
+
   ngOnInit(): void {
     void this.store.loadFullInventory();
+  }
+
+  ngOnDestroy(): void {
+    this.store.attackResult.set(null);
   }
 }

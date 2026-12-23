@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Skill } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
-import { requirementText } from '../../../shared/deposit-info';
+import { formatPoints, requirementText } from '../../../shared/deposit-info';
 
 /** Só apresentação; os níveis, o máximo e os pré-requisitos vêm da API. */
 const SKILL_INFO: Record<string, { label: string; description: string } | undefined> = {
@@ -10,6 +10,9 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
   Workshop: { label: 'Oficina', description: 'Nível 1 libera polir gemas; nível 2 libera facetar.' },
   CartCapacity: { label: 'Vagonete', description: 'Libera a ampliação do vagonete, até este nível, em cada mina.' },
   Deposits: { label: 'Depósitos', description: 'Cada nível libera os minérios de uma raridade a mais nas ofertas semanais.' },
+  GemAttack: { label: 'Ataque das gemas', description: 'Aumenta o dano das gemas atacantes nos depósitos.' },
+  MaxEnergy: { label: 'Energia máxima', description: 'Aumenta a barra de energia. A velocidade de recarga não muda.' },
+  MaxExploreEnergy: { label: 'Exploração máxima', description: 'Aumenta a barra de exploração. A velocidade de recarga não muda.' },
 };
 
 @Component({
@@ -18,7 +21,7 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
     @if (store.skills().length > 0) {
       <section class="sh-card sh-plate" id="habilidades" data-ui="skills">
         <div class="sh-row mb-2">
-          <h2 class="sh-title mb-0">Habilidades</h2>
+          <h2 class="sh-title mb-0"><i class="bi bi-lightbulb me-2"></i>Habilidades</h2>
           <span class="sh-tag sh-tag-points" data-ui="skills-points">{{ points() }} {{ points() === 1 ? 'ponto' : 'pontos' }}</span>
         </div>
         @for (sk of store.skills(); track sk.type) {
@@ -38,6 +41,9 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
               </div>
               @if (info[sk.type]?.description; as desc) {
                 <p class="sh-muted mb-0">{{ desc }}</p>
+              }
+              @if (effect(sk); as now) {
+                <small class="sh-adv d-block" [attr.data-ui]="'skill-' + sk.type + '-effect'">{{ now }}</small>
               }
               @if (reason(sk); as why) {
                 <small class="sh-short d-block" [attr.data-ui]="'skill-' + sk.type + '-requirement'">{{ why }}</small>
@@ -62,6 +68,18 @@ export class Skills {
 
   /** Pré-requisito do próximo nível ainda não atendido (o servidor responderia `SkillLocked`). */
   protected locked = (sk: Skill): boolean => sk.level < sk.maxLevel && sk.nextRequirement?.met === false;
+
+  /** Efeito atual e por nível, quando o servidor informa o número. */
+  protected effect(sk: Skill): string | null {
+    const player = this.store.player();
+    if (sk.pointsPerLevel && player && (sk.type === 'MaxEnergy' || sk.type === 'MaxExploreEnergy')) {
+      const cap = sk.type === 'MaxEnergy' ? player.maxEnergy : player.exploreMaxEnergy;
+      return `Agora ${cap} · +${sk.pointsPerLevel} por nível`;
+    }
+    const perLevel = this.store.combat()?.gemAttackBonusPerLevel ?? 0;
+    if (sk.type !== 'GemAttack' || perLevel <= 0) return null;
+    return `Agora +${formatPoints(this.store.gemAttackBonus() * 100)}% · +${formatPoints(perLevel * 100)}% por nível`;
+  }
 
   /** Motivo do cadeado, ou o que o próximo nível exige quando já está liberado. */
   protected reason(sk: Skill): string | null {

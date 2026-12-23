@@ -61,6 +61,15 @@ describe('DepositCard', () => {
     expect(buttons).not.toContain('attack-btn');
   });
 
+  it('defesa derrubada que regenera: avisa quando e quanto volta', () => {
+    const at = new Date(Date.now() + 5 * 3600_000).toISOString();
+    render(deposit({ status: 'Open', defenseCurrent: 0, canAttack: false, canMine: true, nextDefenseRegenAtUtc: at, nextDefenseRegen: 5 }));
+    const text = () => fixture.nativeElement.querySelector('[data-ui="deposit-card-4-regen"]')?.textContent;
+    expect(text()).toContain('A defesa volta +5 em');
+    render(deposit({ status: 'Open', defenseCurrent: 20, nextDefenseRegenAtUtc: null, nextDefenseRegen: 0 }));
+    expect(text()).toBeUndefined();
+  });
+
   it('clicar no cartão (fora dos botões) abre o ataque; clicar em Trocar não', () => {
     render(deposit());
     const asked: number[] = [];

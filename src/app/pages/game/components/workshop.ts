@@ -17,7 +17,7 @@ interface Check {
   selector: 'app-workshop',
   template: `
     <section class="sh-card sh-plate" id="oficina" data-ui="workshop">
-      <h2 class="sh-title">Gemas</h2>
+      <h2 class="sh-title"><i class="bi bi-gem me-2"></i>Gemas</h2>
       @if (rows().length === 0) {
         <p class="sh-muted" data-ui="workshop-empty">Nenhuma gema ainda.</p>
       } @else {

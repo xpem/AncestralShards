@@ -6,7 +6,7 @@ import { oreColor, oreLabel } from '../../../shared/ore-info';
   selector: 'app-inventory',
   template: `
     <section class="sh-card" data-ui="inventory">
-      <h2 class="sh-title">Inventário</h2>
+      <h2 class="sh-title"><i class="bi bi-backpack me-2"></i>Inventário</h2>
       @if (store.inventory().length === 0) {
         <p class="sh-muted mb-0" data-ui="inventory-empty">Vazio. Minere para começar.</p>
       } @else {

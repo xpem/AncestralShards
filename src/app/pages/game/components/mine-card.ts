@@ -1,6 +1,7 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { formatOres, GameStore, MineView } from '../../../services/game.store';
 import { formatDuration } from '../../../shared/format';
+import { MINE_NAME_MAX, mineLabel, normalizeMineName } from '../../../shared/mine-name';
 import { oreColor, oreLabel } from '../../../shared/ore-info';
 import { ProductionPanel } from './production-panel';
 
@@ -10,11 +11,36 @@ import { ProductionPanel } from './production-panel';
   template: `
     <section class="sh-card mine-card" [style.--ore]="oreColor()" [attr.data-ui]="'mine-card-' + mine().mineNumber">
       <div class="sh-row">
-        <h2 class="sh-title mb-0">Mina {{ mine().mineNumber }}</h2>
+        <div class="mine-heading">
+          <div class="mine-names">
+            <h2 class="sh-title mine-name" [title]="label()">{{ label() }}</h2>
+            @if (mine().name) {
+              <small class="sh-muted mine-number">Mina {{ mine().mineNumber }}</small>
+            }
+          </div>
+          @if (canRename() && !renaming()) {
+            <button type="button" class="mine-rename-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-rename-btn'"
+                    [attr.aria-label]="'Renomear ' + label()" title="Renomear" (click)="renaming.set(true)">
+              <i class="bi bi-pencil"></i>
+            </button>
+          }
+        </div>
         <button type="button" class="sh-tag sh-tag-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-production-btn'" [attr.aria-expanded]="showProduction()" (click)="showProduction.set(!showProduction())">
           {{ production() }} <i class="bi" [class.bi-chevron-down]="!showProduction()" [class.bi-chevron-up]="showProduction()"></i>
         </button>
       </div>
+
+      @if (renaming()) {
+        <form class="mine-rename" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-rename'" (submit)="saveName($event)" (keydown.escape)="renaming.set(false)">
+          <input #nameInput type="text" class="mine-rename-input" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-name-input'" aria-label="Nome da mina"
+                 autocomplete="off" enterkeyhint="done" [maxLength]="nameMax" [value]="mine().name ?? ''" [placeholder]="'Mina ' + mine().mineNumber" />
+          <button type="submit" class="sh-btn sh-btn-sm" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-rename-save-btn'" [disabled]="store.busy()">Salvar</button>
+          <button type="button" class="sh-icon-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-rename-cancel-btn'" aria-label="Cancelar" title="Cancelar" (click)="renaming.set(false)">
+            <i class="bi bi-x-lg"></i>
+          </button>
+          <small class="sh-muted">Até {{ nameMax }} caracteres. Deixe vazio para voltar a "Mina {{ mine().mineNumber }}".</small>
+        </form>
+      }
 
       @if (showProduction()) {
         <app-production-panel [mine]="mine()" (done)="showProduction.set(false)" />
@@ -45,7 +71,7 @@ import { ProductionPanel } from './production-panel';
         </div>
         @if (upgrade()?.next; as next) {
           <small class="sh-muted d-block mt-2">
-            Nv. {{ next.level }}: capacidade {{ next.capacity }} · custo {{ costText() }}
+            Nv. {{ next.level }}: capacidade {{ next.capacity }}@if (fillHours(next.capacity); as h) { (enche em ~{{ h }} h)} · custo {{ costText() }}
           </small>
           @if (!next.skillAllows) {
             <small class="sh-muted d-block">
@@ -77,6 +103,31 @@ export class MineCard {
   readonly mine = input.required<MineView>();
   protected showProduction = signal(false);
 
+  protected readonly nameMax = MINE_NAME_MAX;
+  protected label = computed(() => mineLabel(this.mine()));
+  /** Servidor antigo não manda `name`: sem a rota, o botão não aparece. */
+  protected canRename = computed(() => this.mine().name !== undefined);
+  protected renaming = signal(false);
+  private nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+
+  constructor() {
+    // Ao abrir a edição, o campo já recebe o foco com o nome atual selecionado.
+    effect(() => {
+      const el = this.nameInput()?.nativeElement;
+      el?.focus();
+      el?.select();
+    });
+  }
+
+  /** Em erro o campo continua aberto, com o texto digitado. */
+  protected async saveName(ev: Event): Promise<void> {
+    ev.preventDefault();
+    const el = this.nameInput()?.nativeElement;
+    if (!el || this.store.busy()) return;
+    const name = normalizeMineName(el.value);
+    if (name === (this.mine().name ?? null) || (await this.store.renameMine(this.mine().mineNumber, name))) this.renaming.set(false);
+  }
+
   protected oreColor = computed(() => oreColor(this.mine().production));
   protected production = computed(() => oreLabel(this.mine().production));
   protected cart = computed(() => this.store.cartNow(this.mine()));
@@ -93,6 +144,11 @@ export class MineCard {
     const next = this.upgrade()?.next;
     return !!next && next.skillAllows && next.canAfford;
   });
+  /** Horas para o vagonete vazio encher sozinho: mostra se a ampliação serve para o ritmo de visitas do jogador. */
+  protected fillHours = (capacity: number): number => {
+    const rate = this.mine().oresPerMinute;
+    return rate > 0 ? Math.round(capacity / rate / 60) : 0;
+  };
   protected costText = computed(() => formatOres(this.upgrade()?.next?.cost ?? []));
   protected missingText = computed(() => {
     const cost = this.upgrade()?.next?.cost ?? [];

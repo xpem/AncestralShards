@@ -321,8 +321,35 @@ Contratos no backend (`Shards/`), em ordem: `PLANO-FRONT-OFICINA.md`, `PLANO-FRO
 - `SkillType` ganhou `Deposits` (níveis 1 a 3: cada nível libera uma raridade). Todo `skills[]` traz `nextRequirement { minPlayerLevel, requiresSkill, requiresSkillLevel, met }` (`null` no nível máximo ou sem pré-requisito). `met: false` = cadeado; subir mesmo assim dá `400 SkillLocked` e não gasta o ponto.
 - `state.deposits` é `null` com a skill em 0 (esconder a aba), salvo se já houver depósito atacado. Cada depósito rende um **minério sorteado** (`oreType`, `rarity`, `tier`, `element`, `unitsPerEnergy`, `xpPerEnergy`); a dificuldade vem do minério, não do `slot`. O bloco traz `unlockedTier`/`maxTier`. Semana vira no sábado (`resetsAtUtc`).
 - Rotas: `POST /Shards/deposits/{id}/rotate`, `.../attack` (`preview: true` simula e nunca dá erro: devolve `canConfirm`/`blocker`) e `.../mine` (`times` = **pontos de energia de exploração**, 1 a 100; cada ponto rende `unitsPerEnergy` unidades). As respostas já trazem `deposit`, `deposits`, `inventory` e `player` atualizados.
+- A defesa derrubada **regenera**: `items[].nextDefenseRegenAtUtc` (quando) e `nextDefenseRegen` (quantos pontos), `null` e 0 se não regenera. Ao passar do instante, refazer `GET /state`: com defesa acima de zero, `canMine` é `false` até um novo ataque.
 - `inventory` tem formato diferente por rota: `rotate` e `mine` devolvem a lista bruta (`OreAmount[]`); `attack` devolve `{ items }` com todos os estágios.
 - Missões novas: `DoubleDropTraining`, `CartLevel3`, `OpenDeposits` (e `FirstAttack`, `VaultOpened`, `Extractor`). `OpenWorkshop` e `OpenDeposits` exigem nível do jogador (ver `nextRequirement` da skill).
 - `OreType` ganhou `Amethyst`, lapidável (4ª gema em `workshop[].gems`).
 - Erros novos (400): `SkillLocked`, `DepositNotFound`, `DepositNotRotatable`, `DepositExpired`, `DepositDefenseBroken`, `DepositDepleted`, `TooManyOpenDeposits`, `NotEnoughExploreEnergy`, `InvalidAttack`, `DepositDefenseActive`. Todos mapeados em `shards-errors.ts`.
 - **Nada de balanceamento no front:** teto e ritmo da energia de exploração, custos de troca, razões de contra-ataque, ataque/defesa das gemas, multiplicadores, `unitsPerEnergy` e pré-requisitos vêm do `state`.
+
+## 12. Renomear minas
+
+Regras completas: `docs/PEDIDO-BACKEND-RENOMEAR-MINAS.md`. O front só mostra o botão quando `mines[].name` vem na resposta (servidor sem a rota: fica "Mina N").
+
+- `MineState` ganha `name: string | null` (`null` = padrão "Mina N", texto montado no front).
+- `POST /Shards/mines/{mineNumber}/rename`, corpo `{ "name": string | null }` → `{ "mine": MineState }`. Grátis; não muda mais nada, então não precisa refazer o `state`.
+- Até 20 caracteres, sem espaços nas pontas nem repetidos; `null` ou vazio volta ao padrão.
+- Erros: `InvalidMineName` (400), `MineNotFound`, `ConcurrencyConflict`.
+
+## 13. Atualização — habilidade GemAttack e vagonete até o nível 7
+
+- `SkillType` ganhou `GemAttack` (máximo em `maxLevel`, hoje 10). `state.combat.gemAttackBonusPerLevel` (hoje 0,02) é o dano a mais das gemas atacantes por nível: dano = ataque x elemento x (1 + nível x bônus). Não muda a defesa das gemas. A prévia do ataque já inclui o bônus e continua sendo a fonte da verdade.
+- `cartUpgrades[]` vai até o nível 7 (800 e 950 de capacidade nos níveis novos). Nada muda no formato.
+
+## 14. Atualização — habilidades de teto de energia
+
+- `SkillType` ganhou `MaxEnergy` (até 150) e `MaxExploreEnergy` (até 108). `skills[].pointsPerLevel` diz quanto cada nível soma ao teto (nulo nas demais).
+- O teto vigente continua em `player.maxEnergy` e `player.exploreMaxEnergy`: refaça o `GET /state` depois do `distribute`. A energia atual e o ritmo não mudam.
+
+## 15. Atualização — missões das funcionalidades novas
+
+Regras completas: `docs/PEDIDO-BACKEND-MISSOES-2.md`. Os campos novos são opcionais no front, para funcionar também com o servidor antigo.
+
+- `MissionType` ganha `NameMine`, `MaxEnergyTraining`, `DepositDepleted`, `GemAttackTraining`, `MaxExploreTraining` e `CartLevel6`; `DailyMissionType` ganha `Explore`.
+- `POST /Shards/mines/{n}/rename` devolve também `missions`; `POST /Shards/deposits/{id}/mine` devolve também `dailyMissions`.

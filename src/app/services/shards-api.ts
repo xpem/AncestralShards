@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AttackRequest, AttackResult, ClaimMissionResult, CollectCartResult, MineDepositRequest, MineDepositResult, RotateDepositResult, CraftRequest, DailyClaimResult, DailyMissionType, CraftResult, InventoryRes, DistributeSkillRequest, DistributeSkillResult, MineRequest, MineResult,
-  MissionType, OreType, SetProductionRequest, SetProductionResult, ShardsState, SkillType, UnlockMineResult, UpgradeCartResult,
+  MissionType, OreType, RenameMineRequest, RenameMineResult, SetProductionRequest, SetProductionResult, ShardsState, SkillType, UnlockMineResult, UpgradeCartResult,
 } from '../models/shards.model';
 
 /** As rotas do jogo (contrato, seção 3). Sem lógica: quem decide o que fazer com a resposta é a store. */
@@ -29,6 +29,11 @@ export class ShardsApi {
   setProduction(mineNumber: number, focus: OreType): Observable<SetProductionResult> {
     const body: SetProductionRequest = { focus };
     return this.http.post<SetProductionResult>(`${this.base}/mines/${mineNumber}/production`, body);
+  }
+
+  renameMine(mineNumber: number, name: string | null): Observable<RenameMineResult> {
+    const body: RenameMineRequest = { name };
+    return this.http.post<RenameMineResult>(`${this.base}/mines/${mineNumber}/rename`, body);
   }
 
   upgradeCart(mineNumber: number): Observable<UpgradeCartResult> {

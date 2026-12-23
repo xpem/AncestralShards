@@ -41,6 +41,7 @@ const MESSAGES: Record<ShardsErrorCode, string> = {
   NotEnoughExploreEnergy: 'Energia de exploração insuficiente. Leve gemas de defesa ou espere regenerar.',
   InvalidAttack: 'Ataque inválido: escolha gemas atacantes que causem dano.',
   DepositDefenseActive: 'Derrube a defesa do depósito antes de extrair.',
+  InvalidMineName: 'Nome inválido: use até 20 caracteres.',
   SkillLocked: 'Esta habilidade ainda não está liberada: falta nível do jogador ou outra habilidade. O ponto não foi gasto.',
 };
 
