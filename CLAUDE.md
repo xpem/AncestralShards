@@ -62,6 +62,18 @@ Para o usuário e o Claude citarem a mesma coisa na tela, todo componente e cont
 5. **Relógio:** use `serverTimeUtc` do `state` para corrigir o relógio do dispositivo; calcule energia e vagonete localmente e reconsulte o `state` quando a aba voltar ao foco.
 6. Interfaces TypeScript **escritas à mão** (o OpenAPI tipa inteiros como `integer | string`, não gere cliente automático).
 
+## Checklist de mecânica nova
+
+Todo plano ou pedido ao backend de uma mecânica nova precisa responder a estes itens. Se algum não se aplicar, diga isso no documento.
+
+1. **Pontos de habilidade:** qual skill libera a mecânica (nova ou existente), quantos níveis, e o nível de jogador e a skill exigidos (`SkillRequirements`).
+2. **Missões da cadeia:** ao menos uma para liberar a skill e uma para o primeiro uso. A cadeia é linear: a missão só entra onde o jogador já consegue cumpri-la. Quem já fez a ação recebe a missão concluída.
+3. **Missão diária:** avaliar se cabe uma. Ela só entra no sorteio se der para cumprir no dia, para não travar o baú.
+4. **Economia:** de onde vêm e para onde vão os recursos, se há ciclo infinito e o efeito no XP. Rodar `Shards/Tools/simulate_economy.py` antes de fixar números.
+5. **Front:** textos de erro, `data-ui`, skill e missões novas nas listas (`skills.ts`, `deposit-info.ts`, `mission-list.ts`).
+
+Exemplo completo: `docs/PEDIDO-BACKEND-POCOES.md`.
+
 ## Como rodar
 
 ```bash

@@ -26,6 +26,7 @@ export class Game implements OnInit, OnDestroy {
     { id: 'mines', label: 'Minas', icon: 'bi-minecart-loaded' },
     ...(this.store.deposits() ? [{ id: 'deposits' as const, label: 'Depósitos', icon: 'bi-box-seam' }] : []),
     { id: 'workshop', label: 'Oficina', icon: 'bi-gem' },
+    { id: 'skills', label: 'Habilidades', icon: 'bi-lightbulb' },
     { id: 'progress', label: 'Progresso', icon: 'bi-trophy' },
   ]);
 

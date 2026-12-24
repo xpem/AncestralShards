@@ -66,6 +66,17 @@ describe('GameStore', () => {
     rerolls: { used: 0, freeLeft: 1, nextCost: null, canAfford: true }, items, ...over,
   });
 
+  it('pontos de habilidade contam na aba Habilidades, não na Progresso', () => {
+    store.player.set(player({ skillPoints: 3 }));
+    expect(store.skillsBadge()).toBe(3);
+    expect(store.progressBadge()).toBe(0);
+  });
+
+  it('goToSkills abre a aba de habilidades', () => {
+    store.goToSkills();
+    expect(store.tab()).toBe('skills');
+  });
+
   it('skill() acha a skill pelo tipo e traz o pré-requisito do servidor', () => {
     store.skills.set([
       { type: 'Workshop', level: 0, maxLevel: 2, nextRequirement: { minPlayerLevel: 10, requiresSkill: null, requiresSkillLevel: 0, met: true } },

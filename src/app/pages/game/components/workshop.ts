@@ -40,7 +40,7 @@ interface Check {
             <div class="sh-row">
               <h3 class="sh-recipe-title">{{ stageName(r.stage) }}</h3>
               @if (!r.skillAllows) {
-                <button type="button" class="sh-tag sh-tag-btn sh-tag-lock" title="Ir às habilidades" [attr.data-ui]="'workshop-recipe-' + r.stage + '-lock-btn'" (click)="store.tab.set('progress')">
+                <button type="button" class="sh-tag sh-tag-btn sh-tag-lock" title="Ir às habilidades" [attr.data-ui]="'workshop-recipe-' + r.stage + '-lock-btn'" (click)="store.goToSkills()">
                   <i class="bi bi-lock"></i> Oficina nv. {{ r.level }}
                 </button>
               }

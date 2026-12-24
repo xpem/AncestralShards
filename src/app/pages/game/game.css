@@ -29,13 +29,13 @@
 
 .sh-tabs {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 10; width: 100%; max-width: 480px;
-  display: grid; grid-template-columns: repeat(var(--tabs, 3), 1fr); background: rgba(13, 9, 7, .94);
+  display: grid; grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr)); background: rgba(13, 9, 7, .94);
   backdrop-filter: blur(6px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
 }
 .sh-tab {
-  font-family: var(--font-title); letter-spacing: .06em; text-transform: uppercase;
+  font-family: var(--font-title); letter-spacing: 0; text-transform: uppercase; padding: 0;
   position: relative; display: flex; flex-direction: column; align-items: center; gap: .1rem; min-height: 56px;
-  justify-content: center; background: transparent; border: 0; color: var(--muted); font-size: .75rem;
+  justify-content: center; background: transparent; border: 0; color: var(--muted); font-size: min(.75rem, 2.7vw);
   -webkit-tap-highlight-color: transparent; appearance: none; outline: none; transition: none;
 }
 .sh-tab:focus-visible { outline: 2px solid var(--gold-2); outline-offset: -2px; }
@@ -58,7 +58,7 @@
     display: flex; gap: .5rem; background: transparent; border: 0; padding: 0; backdrop-filter: none;
   }
   .sh-tab {
-    flex-direction: row; gap: .5rem; min-height: 44px; padding: 0 1.1rem; border-radius: .6rem; font-size: .9rem;
+    flex-direction: row; gap: .5rem; min-height: 44px; padding: 0 1.1rem; border-radius: .6rem; font-size: .9rem; letter-spacing: .06em;
     border: 1px solid var(--line-2);
   }
   .sh-tab i { font-size: 1.05rem; }
@@ -66,6 +66,12 @@
   .sh-tab:hover { border-color: var(--accent); }
   .sh-tab.active { background: var(--accent-soft); border-color: var(--gold); box-shadow: 0 0 14px rgba(245, 185, 66, .35), inset 0 0 8px rgba(245, 185, 66, .12); text-shadow: none; }
   .sh-badge { position: static; margin-left: .15rem; }
+}
+
+/* Tablet: as cinco abas só cabem com menos respiro */
+@media (min-width: 768px) and (max-width: 899.98px) {
+  .sh-tabs { gap: .35rem; }
+  .sh-tab { padding: 0 .6rem; letter-spacing: 0; }
 }
 
 @media (min-width: 1200px) {
