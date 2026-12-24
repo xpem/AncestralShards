@@ -57,12 +57,12 @@
         @case ('workshop') {
           <app-workshop />
         }
+        @case ('skills') {
+          <app-skills />
+        }
         @case ('progress') {
           <app-daily-panel />
-          <div class="sh-grid sh-pair" data-ui="progress-grid">
-            <app-mission-list />
-            <app-skills />
-          </div>
+          <app-mission-list />
         }
       }
     </main>
@@ -73,6 +73,9 @@
                 [attr.aria-current]="store.tab() === t.id ? 'page' : null" (click)="store.tab.set(t.id)">
           <i class="bi" [class]="t.icon"></i>
           <span>{{ t.label }}</span>
+          @if (t.id === 'skills' && store.skillsBadge() > 0) {
+            <span class="sh-badge" [attr.aria-label]="store.skillsBadge() + (store.skillsBadge() === 1 ? ' ponto' : ' pontos') + ' para gastar'" data-ui="tab-skills-badge">{{ store.skillsBadge() }}</span>
+          }
           @if (t.id === 'progress' && store.progressBadge() > 0) {
             <span class="sh-badge" [attr.aria-label]="store.progressBadge() + ' pendentes'" data-ui="tab-progress-badge">{{ store.progressBadge() }}</span>
           }

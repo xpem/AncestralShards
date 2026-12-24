@@ -24,7 +24,7 @@ export interface MineView extends MineState {
   asOfMs: number;
 }
 
-export type GameTab = 'mines' | 'deposits' | 'workshop' | 'progress';
+export type GameTab = 'mines' | 'deposits' | 'workshop' | 'skills' | 'progress';
 
 export interface Notice {
   id: number;
@@ -87,16 +87,19 @@ export class GameStore {
   // ---- Navegação ----
   readonly tab = signal<GameTab>('mines');
 
-  /** Abre a aba de progresso e rola até as habilidades (o bloco só existe nessa aba). */
+  /** Abre a aba de habilidades, no topo. */
   goToSkills(): void {
-    this.tab.set('progress');
-    setTimeout(() => document.getElementById('habilidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    this.tab.set('skills');
+    setTimeout(() => window.scrollTo({ top: 0 }));
   }
-  /** Pontos de habilidade, missões e diárias para resgatar e o baú do dia pronto. */
+
+  /** Pontos de habilidade ainda não gastos. */
+  readonly skillsBadge = computed(() => this.player()?.skillPoints ?? 0);
+
+  /** Missões e diárias para resgatar e o baú do dia pronto. */
   readonly progressBadge = computed(() => {
     const d = this.daily();
     return (
-      (this.player()?.skillPoints ?? 0) +
       this.missions().filter((m) => m.status === 'Completed').length +
       (d ? d.missions.filter((m) => m.status === 'Completed').length + (d.chest.canClaim ? 1 : 0) : 0)
     );
