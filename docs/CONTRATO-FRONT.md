@@ -388,3 +388,11 @@ export interface CollectionClaimResult { rewards: MissionReward; levelUp: boolea
 - `OreType` ganha `Orpiment`, `Jasper` e `Aragonite`: `Exclusive`, só dos depósitos, lapidáveis e com carta na coleção. Vêm no fim de `ores[]`, `collection[]` e `workshop[].gems`.
 - `Element` ganha `Flow` (Fluxo, aragonita) e `Sun` (Sol, ouropigmento). O jaspe é `Root`, como o rubi: **dois minérios podem ter o mesmo chacra**. `combat.effectiveness[]` passa a 30 pares.
 - Imagem em `public/ores/<OreType>.png`. Nenhuma rota, erro ou formato novo.
+
+## 19. Atualização — vagonetes antes das gemas
+
+- `MissionType` ganha `CartLevel2` ("Vagonete Espaçoso": vagonete nível 2 em alguma mina).
+- Ordem do trecho: `NameMine` > `CartLevel2` > `FirstGem` > `CartLevel3` > `Diversification` > `DoubleLuck` > `Collector` > `OpenWorkshop`.
+- Recompensas em quartzo: `CartLevel2` 200, `FirstGem` 150, `Diversification` 600 e `Collector` 1.000. O front lê da API.
+- Quem estava no meio da cadeia pode ter **mais de uma missão ativa** em `state.missions`.
+- Nenhuma rota, erro ou formato novo.

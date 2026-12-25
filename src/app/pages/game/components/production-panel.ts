@@ -27,6 +27,11 @@ import { oreColor, oreLabel } from '../../../shared/ore-info';
       }
 
       @if (selectedOption(); as opt) {
+        @if (quartzLoss(opt); as loss) {
+          <small class="sh-short d-block mb-2" [attr.data-ui]="'production-panel-' + mine().mineNumber + '-quartz-warning'">
+            <i class="bi bi-exclamation-triangle"></i> Esta mina vai render menos quartzo: {{ loss.to }}% em vez de {{ loss.from }}%.
+          </small>
+        }
         <button type="button" class="sh-btn sh-btn-block" [attr.data-ui]="'production-panel-' + mine().mineNumber + '-confirm-btn'" [disabled]="!canTry(opt) || store.busy()" (click)="confirm(opt)">
           <i class="bi bi-arrow-repeat"></i> Trocar para {{ label(opt.focus) }} ({{ cost(opt.switchCost) }})
         </button>
@@ -60,6 +65,16 @@ export class ProductionPanel {
   // só bloqueia quando nem o inventário nem um vagonete com minério poderiam cobrir.
   protected canTry(opt: ProductionOption): boolean {
     return this.affordable(opt) || this.store.cartNow(this.mine()) > 0;
+  }
+
+  /** Chance de quartzo antes e depois da troca, quando ela cai: sem quartzo, minas e vagonetes param de crescer. */
+  protected quartzLoss(opt: ProductionOption): { from: number; to: number } | null {
+    const current = this.store.productions().find((p) => p.focus === this.mine().production);
+    if (!current) return null;
+    const percent = (p: ProductionOption) => Math.round((p.drops.find((d) => d.oreType === 'Quartz')?.chance ?? 0) * 100);
+    const from = percent(current);
+    const to = percent(opt);
+    return to < from ? { from, to } : null;
   }
 
   protected cost(list: OreAmount[]): string {

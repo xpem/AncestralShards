@@ -15,7 +15,7 @@ export type MissionType =
   | 'ThirdMine' | 'FullCart' | 'DoubleLuck' | 'FirstAttack' | 'VaultOpened' | 'Extractor'
   | 'DoubleDropTraining' | 'CartLevel3' | 'OpenDeposits' | 'NameMine' | 'MaxEnergyTraining' | 'DepositDepleted'
   | 'GemAttackTraining' | 'MaxExploreTraining' | 'CartLevel6'
-  | 'AlchemyTraining' | 'FirstBrew' | 'FirstPotion' | 'AncestralBrew';
+  | 'AlchemyTraining' | 'FirstBrew' | 'FirstPotion' | 'AncestralBrew' | 'CartLevel2';
 export type DailyMissionType = 'Login' | 'Energy' | 'Cart' | 'Quartz' | 'Gems' | 'Polish' | 'Facet' | 'Explore' | 'Brew';
 export type MissionStatus = 'Active' | 'Completed' | 'Claimed';
 
