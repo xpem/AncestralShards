@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AttackRequest, AttackResult, BrewRequest, BrewResult, PotionType, UsePotionResult, ClaimMissionResult, CollectCartResult, MineDepositRequest, MineDepositResult, RotateDepositResult, CraftRequest, DailyClaimResult, DailyMissionType, CraftResult, InventoryRes, DistributeSkillRequest, DistributeSkillResult, MineRequest, MineResult,
+  AttackRequest, AttackResult, BrewRequest, BrewResult, PotionType, UsePotionResult, ClaimMissionResult, CollectCartResult, CollectionClaimResult, CollectionEntry, ItemStage, MineDepositRequest, MineDepositResult, RotateDepositResult, CraftRequest, DailyClaimResult, DailyMissionType, CraftResult, InventoryRes, DistributeSkillRequest, DistributeSkillResult, MineRequest, MineResult,
   MissionType, OreType, RenameMineRequest, RenameMineResult, SetProductionRequest, SetProductionResult, ShardsState, SkillType, UnlockMineResult, UpgradeCartResult,
 } from '../models/shards.model';
 
@@ -75,6 +75,14 @@ export class ShardsApi {
 
   claimDailyChest(): Observable<DailyClaimResult> {
     return this.http.post<DailyClaimResult>(`${this.base}/daily/chest/claim`, null);
+  }
+
+  markCardSeen(ore: OreType): Observable<CollectionEntry[]> {
+    return this.http.post<CollectionEntry[]>(`${this.base}/collection/${ore}/seen`, null);
+  }
+
+  claimCard(ore: OreType, stage: ItemStage): Observable<CollectionClaimResult> {
+    return this.http.post<CollectionClaimResult>(`${this.base}/collection/${ore}/${stage}/claim`, null);
   }
 
   rotateDeposit(id: number): Observable<RotateDepositResult> {

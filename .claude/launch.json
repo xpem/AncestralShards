@@ -4,8 +4,26 @@
     {
       "name": "ng-serve",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["start"],
+      "runtimeArgs": [
+        "start"
+      ],
       "port": 4200
+    },
+    {
+      "name": "ng-serve-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "start",
+        "--",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "4201",
+        "--proxy-config",
+        ".claude/skills/testar-local/proxy.local.json"
+      ],
+      "port": 4201,
+      "url": "http://127.0.0.1:4201"
     }
   ]
 }

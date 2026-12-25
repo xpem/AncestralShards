@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { GameStore, GameTab, formatMineSummary } from '../../services/game.store';
+import { Collection } from './components/collection';
 import { DailyPanel } from './components/daily-panel';
 import { DepositsPanel } from './components/deposits-panel';
 import { EnergyBar } from './components/energy-bar';
@@ -14,7 +15,7 @@ import { Toast } from './components/toast';
 
 @Component({
   selector: 'app-game',
-  imports: [DailyPanel, DepositsPanel, EnergyBar, Inventory, MineCard, MissionList, NextMine, Skills, Toast, Workshop],
+  imports: [Collection, DailyPanel, DepositsPanel, EnergyBar, Inventory, MineCard, MissionList, NextMine, Skills, Toast, Workshop],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })
@@ -29,6 +30,16 @@ export class Game implements OnInit, OnDestroy {
     { id: 'skills', label: 'Habilidades', icon: 'bi-lightbulb' },
     { id: 'progress', label: 'Progresso', icon: 'bi-trophy' },
   ]);
+
+  /** Pendências de cada aba: um número ou, para carta nova, só um ponto. */
+  protected badge(tab: GameTab): { count: number; label: string } | null {
+    const s = this.store;
+    if (tab === 'skills' && s.skillsBadge() > 0) return { count: s.skillsBadge(), label: `${s.skillsBadge()} ${s.skillsBadge() === 1 ? 'ponto' : 'pontos'} para gastar` };
+    if (tab === 'progress' && s.progressBadge() > 0) return { count: s.progressBadge(), label: `${s.progressBadge()} ${s.progressBadge() === 1 ? 'pendente' : 'pendentes'}` };
+    if (tab === 'progress' && s.newCards().size > 0) return { count: 0, label: 'Carta nova' };
+    if (tab === 'deposits' && s.depositsBadge() > 0) return { count: s.depositsBadge(), label: `${s.depositsBadge()} ${s.depositsBadge() === 1 ? 'pronto' : 'prontos'} para extrair` };
+    return null;
+  }
 
   protected xpPercent(): number {
     const p = this.store.player();

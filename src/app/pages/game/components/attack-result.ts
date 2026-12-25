@@ -3,6 +3,7 @@ import { AttackResult, GemStack } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
 import { splitDamage } from '../../../shared/attack-math';
 import { formatPoints } from '../../../shared/deposit-info';
+import { ElementIcon } from '../../../shared/element-icon';
 import { elementLook, formatMultiplier, oreColor, oreLabel, stageLabel } from '../../../shared/ore-info';
 
 /** Ritmo da animação (ms). Os golpes dividem um tempo máximo, para muitas pilhas não alongarem a cena. */
@@ -15,6 +16,7 @@ const TICK_MS = 40;
 /** Resultado de um ataque: os golpes baixam a defesa, o depósito contra-ataca e o resumo mostra os números do servidor. */
 @Component({
   selector: 'app-attack-result',
+  imports: [ElementIcon],
   host: { '(document:keydown.escape)': 'next()' },
   template: `
     <div class="backdrop" (click)="next()">
@@ -22,7 +24,7 @@ const TICK_MS = 40;
         <h2 id="attack-result-title" class="sh-title text-center" data-ui="attack-result-title" aria-live="polite">{{ title() }}</h2>
 
         <div class="target">
-          <i class="bi target-icon" [class]="look().icon" [class.broken]="done() && result().broken" [style.color]="look().color"></i>
+          <app-element-icon class="target-icon" [look]="look()" [size]="64" [class.broken]="done() && result().broken" />
           @for (h of lastHit(); track h.index) {
             <strong class="float" data-ui="attack-result-hit">−{{ points(h.damage) }}</strong>
           }
@@ -69,7 +71,7 @@ const TICK_MS = 40;
     .backdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 1rem; overflow-y: auto; background: rgba(5, 3, 2, .8); }
     .box { width: 100%; max-width: 420px; animation: pop .25s ease-out; }
     .target { position: relative; text-align: center; height: 5rem; }
-    .target-icon { font-size: 3.4rem; display: inline-block; transition: transform .5s, opacity .5s; }
+    .target-icon { transition: transform .5s, opacity .5s; }
     .target-icon.broken { transform: scale(1.5) rotate(25deg); opacity: .2; }
     .float { position: absolute; left: 50%; top: 0; font-size: 1.7rem; color: #fff; text-shadow: 0 0 8px #e5484d, 0 2px 3px #000; animation: float .85s ease-out both; }
     .live { transition: none; }

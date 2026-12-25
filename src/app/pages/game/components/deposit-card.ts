@@ -3,20 +3,22 @@ import { Deposit, ItemStage, OreType } from '../../../models/shards.model';
 import { formatOres, GameStore, MAX_TIMES } from '../../../services/game.store';
 import { depositStatusLabel, tierLabel } from '../../../shared/deposit-info';
 import { formatDuration } from '../../../shared/format';
+import { ElementIcon } from '../../../shared/element-icon';
 import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore-info';
 
 /** Cartão de um depósito: elemento, defesa, estoque e as ações que o estado dele permite (trocar, atacar, extrair). */
 @Component({
   selector: 'app-deposit-card',
+  imports: [ElementIcon],
   template: `
     <section class="sh-card sh-dep" [class.sh-dep-done]="deposit().status === 'Depleted'" [class.sh-dep-click]="clickable()" [style.--el]="element().color" [attr.data-ui]="'deposit-card-' + deposit().id" (click)="onCardClick($event)">
-      <div class="sh-row">
+      <div class="sh-row flex-wrap">
         <h3 class="sh-title mb-0" [attr.data-ui]="'deposit-card-' + deposit().id + '-title'">
           <span class="sh-gem me-1" [style.background]="oreColor()"></span>{{ oreName() }}
         </h3>
-        <span class="d-flex gap-1">
-          <span class="sh-tag" [attr.data-ui]="'deposit-card-' + deposit().id + '-element'" [title]="'Elemento ' + element().label">
-            <i class="bi" [class]="element().icon" [style.color]="element().color"></i> {{ element().label }}
+        <span class="d-flex gap-1 text-nowrap">
+          <span class="sh-tag" [attr.data-ui]="'deposit-card-' + deposit().id + '-element'" [title]="'Chacra ' + element().label">
+            <app-element-icon [look]="element()" /> {{ element().label }}
           </span>
           <span class="sh-tag" [attr.data-ui]="'deposit-card-' + deposit().id + '-tier'" [title]="'Raridade ' + deposit().rarity">{{ tier() }}</span>
           <span class="sh-tag" [class.ok]="deposit().status === 'Open'" [attr.data-ui]="'deposit-card-' + deposit().id + '-status'">{{ status() }}</span>

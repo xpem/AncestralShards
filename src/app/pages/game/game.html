@@ -61,8 +61,25 @@
           <app-skills />
         }
         @case ('progress') {
-          <app-daily-panel />
-          <app-mission-list />
+          @if (store.collection()) {
+            <div class="sh-switch" role="group" aria-label="Seções do progresso" data-ui="progress-switch">
+              <button type="button" [class.active]="store.progressView() === 'missions'" [attr.aria-pressed]="store.progressView() === 'missions'" data-ui="progress-missions-btn" (click)="store.progressView.set('missions')">
+                Missões
+                @if (store.missionsBadge() > 0) { <span class="sh-badge" role="img" [attr.aria-label]="store.missionsBadge() + ' para resgatar'">{{ store.missionsBadge() > 9 ? '9+' : store.missionsBadge() }}</span> }
+              </button>
+              <button type="button" [class.active]="store.progressView() === 'collection'" [attr.aria-pressed]="store.progressView() === 'collection'" data-ui="progress-collection-btn" (click)="store.progressView.set('collection')">
+                Coleção
+                @if (store.cardRewards() > 0) { <span class="sh-badge" role="img" [attr.aria-label]="store.cardRewards() + ' para resgatar'">{{ store.cardRewards() > 9 ? '9+' : store.cardRewards() }}</span> }
+                @else if (store.newCards().size > 0) { <span class="sh-badge dot" role="img" aria-label="Carta nova"></span> }
+              </button>
+            </div>
+          }
+          @if (store.collection() && store.progressView() === 'collection') {
+            <app-collection />
+          } @else {
+            <app-daily-panel />
+            <app-mission-list />
+          }
         }
       }
     </main>
@@ -71,17 +88,13 @@
       @for (t of tabs(); track t.id) {
         <button type="button" class="sh-tab" [class.active]="store.tab() === t.id" [attr.data-ui]="'tab-' + t.id"
                 [attr.aria-current]="store.tab() === t.id ? 'page' : null" (click)="store.tab.set(t.id)">
-          <i class="bi" [class]="t.icon"></i>
+          <span class="sh-tab-icon">
+            <i class="bi" [class]="t.icon"></i>
+            @if (badge(t.id); as b) {
+              <span class="sh-badge" role="img" [class.dot]="b.count === 0" [attr.aria-label]="b.label" [attr.data-ui]="'tab-' + t.id + '-badge'">{{ b.count > 9 ? '9+' : b.count || '' }}</span>
+            }
+          </span>
           <span>{{ t.label }}</span>
-          @if (t.id === 'skills' && store.skillsBadge() > 0) {
-            <span class="sh-badge" [attr.aria-label]="store.skillsBadge() + (store.skillsBadge() === 1 ? ' ponto' : ' pontos') + ' para gastar'" data-ui="tab-skills-badge">{{ store.skillsBadge() }}</span>
-          }
-          @if (t.id === 'progress' && store.progressBadge() > 0) {
-            <span class="sh-badge" [attr.aria-label]="store.progressBadge() + ' pendentes'" data-ui="tab-progress-badge">{{ store.progressBadge() }}</span>
-          }
-          @if (t.id === 'deposits' && store.depositsBadge() > 0) {
-            <span class="sh-badge" [attr.aria-label]="store.depositsBadge() + ' prontos para extrair'" data-ui="tab-deposits-badge">{{ store.depositsBadge() }}</span>
-          }
         </button>
       }
     </nav>

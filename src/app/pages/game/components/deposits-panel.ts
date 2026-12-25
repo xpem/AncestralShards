@@ -3,16 +3,19 @@ import { OreAmount } from '../../../models/shards.model';
 import { GameStore, formatOres } from '../../../services/game.store';
 import { requirementText } from '../../../shared/deposit-info';
 import { formatDuration } from '../../../shared/format';
+import { ElementIcon } from '../../../shared/element-icon';
 import { elementLook, formatMultiplier } from '../../../shared/ore-info';
 import { AttackPanel } from './attack-panel';
 import { AttackResultView } from './attack-result';
 import { DepositCard } from './deposit-card';
 import { ExploreBar } from './explore-bar';
 
+const LIST = new Intl.ListFormat('pt-BR');
+
 /** Aba de depósitos: barra de exploração, ofertas da semana, depósitos em andamento e a tela de ataque. */
 @Component({
   selector: 'app-deposits-panel',
-  imports: [AttackPanel, AttackResultView, DepositCard, ExploreBar],
+  imports: [AttackPanel, AttackResultView, DepositCard, ElementIcon, ExploreBar],
   template: `
     @if (store.attackResult(); as res) {
       <app-attack-result [result]="res" (closed)="closeResult(res.broken)" />
@@ -45,12 +48,12 @@ import { ExploreBar } from './explore-bar';
             }
           </p>
           <button type="button" class="sh-link" data-ui="deposits-guide-btn" [attr.aria-expanded]="showGuide()" (click)="showGuide.set(!showGuide())">
-            {{ showGuide() ? 'Esconder' : 'Ver' }} guia de elementos
+            {{ showGuide() ? 'Esconder' : 'Ver' }} guia de chacras
           </button>
           @if (showGuide()) {
             <ul class="sh-guide" data-ui="deposits-guide">
               @for (g of guide(); track g.text) {
-                <li><i class="bi" [class]="g.icon" [style.color]="g.color"></i> {{ g.text }}</li>
+                <li><app-element-icon [look]="g.look" /> {{ g.text }}</li>
               }
             </ul>
           }
@@ -99,15 +102,19 @@ export class DepositsPanel implements OnInit, OnDestroy {
     return d ? formatDuration(Date.parse(d.resetsAtUtc) - this.store.nowMs()) : '';
   });
 
-  /** Os pares com vantagem lidos da matriz do servidor (não presume 3 elementos nem ciclo fechado). */
-  protected guide = computed(() =>
-    (this.store.combat()?.effectiveness ?? [])
-      .filter((e) => e.multiplier > 1)
-      .map((e) => {
-        const a = elementLook(e.attacker);
-        return { icon: a.icon, color: a.color, text: `${a.label} vence ${elementLook(e.defender).label} (${formatMultiplier(e.multiplier)})` };
-      }),
-  );
+  /** Quem cada chacra vence, lido da matriz do servidor (não presume quantos chacras existem nem a regra entre eles). */
+  protected guide = computed(() => {
+    const wins = (this.store.combat()?.effectiveness ?? []).filter((e) => e.multiplier > 1);
+    return [...new Set(wins.map((e) => e.attacker))].map((attacker) => {
+      const look = elementLook(attacker);
+      const mine = wins.filter((e) => e.attacker === attacker);
+      const groups = [...new Set(mine.map((e) => e.multiplier))].map((m) => {
+        const losers = mine.filter((e) => e.multiplier === m).map((e) => elementLook(e.defender).label);
+        return `${LIST.format(losers)} (${formatMultiplier(m)})`;
+      });
+      return { look, text: `${look.label} vence ${groups.join('; ')}` };
+    });
+  });
 
   protected formatCost = (cost: OreAmount): string => formatOres([cost]);
 
