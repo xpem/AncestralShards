@@ -58,7 +58,7 @@ describe('GameStore', () => {
     exploreEnergy: 10, exploreMaxEnergy: 72, exploreSecondsPerEnergy: 1200, nextExploreEnergyAtUtc: null, ...over,
   });
   const deposit = (over: Partial<Deposit> = {}): Deposit => ({
-    id: 1, slot: 1, oreType: 'Ruby', rarity: 1, tier: 'Light', element: 'Fire', defenseCurrent: 100, defenseMax: 100, stockRemaining: 50, stockMax: 50,
+    id: 1, slot: 1, oreType: 'Ruby', rarity: 1, tier: 'Light', element: 'Root', defenseCurrent: 100, defenseMax: 100, stockRemaining: 50, stockMax: 50,
     status: 'Sealed', canRotate: true, canAttack: true, canMine: false, counterRatio: 0.05, expiresAtUtc: null, unitsPerEnergy: 4, xpPerEnergy: 1, ...over,
   });
   const block = (items: Deposit[], over: Partial<DepositsState> = {}): DepositsState => ({
@@ -133,10 +133,10 @@ describe('GameStore', () => {
   });
 
   it('elementMultiplier lê a matriz do servidor e vale 1 para par ausente', () => {
-    store.combat.set({ energyPerCounterPoint: 3, effectiveness: [{ attacker: 'Fire', defender: 'Wind', multiplier: 1.5 }] });
-    expect(store.elementMultiplier('Fire', 'Wind')).toBe(1.5);
-    expect(store.elementMultiplier('Wind', 'Fire')).toBe(1);
-    expect(store.elementMultiplier('Fire', 'Fire')).toBe(1);
+    store.combat.set({ energyPerCounterPoint: 3, effectiveness: [{ attacker: 'Root', defender: 'Heart', multiplier: 1.5 }] });
+    expect(store.elementMultiplier('Root', 'Heart')).toBe(1.5);
+    expect(store.elementMultiplier('Heart', 'Root')).toBe(1);
+    expect(store.elementMultiplier('Root', 'Root')).toBe(1);
   });
 
   it('gemAttackBonus usa o nível da skill e o bônus por nível do servidor', () => {
@@ -210,7 +210,7 @@ describe('GameStore', () => {
 
   it('extração: atualiza só as linhas Raw do inventário completo e mantém as lapidadas', async () => {
     const http = TestBed.inject(HttpTestingController);
-    store.ores.set((['Quartz', 'Ruby', 'Sapphire', 'Emerald', 'Amethyst'] as const).map((oreType) => ({ oreType, kind: 'Gem', element: 'Wind', craftable: true, attack: [], defense: [] })));
+    store.ores.set((['Quartz', 'Ruby', 'Sapphire', 'Emerald', 'Amethyst'] as const).map((oreType) => ({ oreType, kind: 'Gem', element: 'Heart', craftable: true, attack: [], defense: [] })));
     store.fullInventory.set([
       { oreType: 'Quartz', stage: 'Raw', quantity: 1 },
       { oreType: 'Ruby', stage: 'Faceted', quantity: 2 },

@@ -47,6 +47,9 @@ const MESSAGES: Record<ShardsErrorCode, string> = {
   PotionNotOwned: 'Você não tem esta poção.',
   PotionDailyLimit: 'Você já usou a poção de hoje.',
   EnergyFull: 'A energia já está cheia.',
+  InvalidCard: 'Carta inválida.',
+  CardNotObtained: 'Você ainda não obteve esta carta.',
+  CardAlreadyClaimed: 'A recompensa desta carta já foi resgatada.',
   SkillLocked: 'Esta habilidade ainda não está liberada: falta nível do jogador ou outra habilidade. O ponto não foi gasto.',
 };
 

@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { CraftedStage, GemType, ItemStage, OreAmount, OreType, WorkshopGem, WorkshopRecipe } from '../../../models/shards.model';
 import { GameStore, MAX_TIMES, stageLabel } from '../../../services/game.store';
+import { ElementIcon } from '../../../shared/element-icon';
 import { ElementLook, elementLook, oreColor, oreLabel } from '../../../shared/ore-info';
 import { Potions } from './potions';
 
@@ -16,7 +17,7 @@ interface Check {
 
 @Component({
   selector: 'app-workshop',
-  imports: [Potions],
+  imports: [ElementIcon, Potions],
   template: `
     <section class="sh-card sh-plate" id="oficina" data-ui="workshop">
       <h2 class="sh-title"><i class="bi bi-gem me-2"></i>Gemas</h2>
@@ -54,13 +55,13 @@ interface Check {
               @let c = check(r, g);
               <div class="sh-craft" [attr.data-ui]="'workshop-craft-' + r.stage + '-' + g.oreType">
                 <div class="sh-row">
-                  <span class="d-flex align-items-center gap-2">
+                  <span class="d-flex flex-wrap align-items-center column-gap-2">
                     <span class="sh-gem" [style.background]="color(g.oreType)"></span>
                     <strong>{{ label(g.oreType) }}</strong>
                     <span class="sh-muted">({{ g.available }})</span>
                     @if (stats(g.oreType, r.stage); as st) {
-                      <small class="sh-muted" [attr.data-ui]="'workshop-craft-' + r.stage + '-' + g.oreType + '-stats'" [title]="'Elemento ' + st.look.label + ' · ataque ' + st.attack + ' · defesa ' + st.defense">
-                        <i class="bi" [class]="st.look.icon" [style.color]="st.look.color"></i> Atq {{ st.attack }} · Def {{ st.defense }}
+                      <small class="sh-muted text-nowrap" [attr.data-ui]="'workshop-craft-' + r.stage + '-' + g.oreType + '-stats'" [title]="'Chacra ' + st.look.label + ' · ataque ' + st.attack + ' · defesa ' + st.defense">
+                        <app-element-icon [look]="st.look" /> Atq {{ st.attack }} · Def {{ st.defense }}
                       </small>
                     }
                   </span>

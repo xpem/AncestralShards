@@ -84,7 +84,7 @@ npm start              # ng serve, com o proxy apontando para o backend local
 O backend local: abrir `D:\Emanuel\Projetos\UniqueServer\UniqueServer` e rodar o projeto `UniqueServer` (perfil `https`, porta 44303 (https)).
 Banco de desenvolvimento: **Postgres 17 local** (`localhost:5432`, usuário `shards_dev`), com os bancos `Shards` e `User_Management`.
 
-O backend só usa o banco local por causa dos *user secrets* do projeto `UniqueServer` (as cinco `ConnectionStrings`). O `appsettings.Development.json` aponta para o servidor, que é **produção**. Antes de testar, confira com `dotnet user-secrets list --project UniqueServer` (na pasta do backend) que todas apontam para `localhost`; se não apontarem, não altere dados.
+O backend só usa o banco local por causa dos *user secrets* do projeto `UniqueServer` (as cinco `ConnectionStrings`). O `appsettings.Development.json` aponta para o servidor, que é **produção**. Antes de testar, confira com `dotnet user-secrets list --project UniqueServer` (na pasta do backend) que todas apontam para `localhost`; se não apontarem, não altere dados. Isso não vale para um backend que já esteja no ar (ex.: Visual Studio): ele pode estar em produção mesmo assim. Para testar, use a skill `testar-local`, que sobe uma cópia presa ao banco local.
 
 - Migrations do jogo: `dotnet ef database update --context ShardsDbctx --project Shards --startup-project UniqueServer`
 - `User_Management` não tem migrations: as tabelas vieram de `dotnet ef dbcontext script --context UserManagementDbCtx`.

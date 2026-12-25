@@ -353,3 +353,38 @@ Regras completas: `docs/PEDIDO-BACKEND-MISSOES-2.md`. Os campos novos são opcio
 
 - `MissionType` ganha `NameMine`, `MaxEnergyTraining`, `DepositDepleted`, `GemAttackTraining`, `MaxExploreTraining` e `CartLevel6`; `DailyMissionType` ganha `Explore`.
 - `POST /Shards/mines/{n}/rename` devolve também `missions`; `POST /Shards/deposits/{id}/mine` devolve também `dailyMissions`.
+
+## 16. Atualização — coleção de minérios
+
+Substitui as seções 2 (sem recompensa), 3, 4 e 10 de `docs/PEDIDO-BACKEND-COLECAO.md`: a coleção tem tabela própria, data, carta vista e recompensas. Os campos são opcionais no front, para funcionar também com o servidor antigo.
+
+```ts
+export interface CollectionStage {
+  stage: 'Raw' | 'Polished' | 'Faceted'; obtained: boolean; obtainedAtUtc: string | null;
+  seen: boolean; claimed: boolean; reward: MissionReward;
+}
+export interface CollectionEntry { oreType: OreType; stages: CollectionStage[]; }
+export interface CollectionClaimResult { rewards: MissionReward; levelUp: boolean; player: Player; inventory: OreAmount[]; collection: CollectionEntry[]; }
+```
+
+- `state.collection: CollectionEntry[]`: sempre presente. Uma entrada por minério que não é moeda, na ordem do catálogo, inclusive os que o jogador ainda não tem. `stages` só tem os acabamentos possíveis: o total é a soma deles e cresce quando entram minérios novos.
+- `obtained` é permanente e só muda quando o minério chega ao inventário; no vagonete ainda não conta. `obtainedAtUtc` é `null` também para o que o jogador já tinha antes da coleção (`obtained: true` sem data).
+- **Novidade** = `obtained && !seen`. Ao abrir a carta: `POST /Shards/collection/{oreType}/seen` → `CollectionEntry[]`. Vale em qualquer aparelho; não use `localStorage`.
+- **Recompensa disponível** = `obtained && !claimed`: `POST /Shards/collection/{oreType}/{stage}/claim` → `CollectionClaimResult`.
+- Não há recompensa por completar a coleção: o catálogo vai ganhar minérios.
+- As outras ações não trazem `collection`: refaça o `GET /state` para achar cartas novas.
+- `ores[].rarity: number | null`: a raridade do minério como depósito, igual a `deposits.items[].rarity`; `null` se ele não aparece em depósitos.
+- Erros novos (400): `InvalidCard`, `CardNotObtained`, `CardAlreadyClaimed`.
+
+## 17. Atualização — elementos viram chacras
+
+- `Element` passa a ser `Neutral | Root | Heart | Vision | Crown` (Raiz, Coração, Visão e Coroa); `Fire`, `Water` e `Wind` saíram. O nome do campo continua `element` em `ores[]`, `deposits.items[]` e nos resultados de ataque.
+- Rubi é `Root`, Esmeralda `Heart`, Safira `Vision` e Ametista `Crown`.
+- `combat.effectiveness[]` mantém o formato, agora com 12 pares. Outros chacras virão com minérios novos: leia a matriz, não presuma a regra.
+- Nome, cor e símbolo ficam em `ore-info.ts`; desenhe com `<app-element-icon>`. Os símbolos saem de `docs/arte/chacras/gerar.mjs`.
+
+## 18. Atualização — ouropigmento, jaspe e aragonita
+
+- `OreType` ganha `Orpiment`, `Jasper` e `Aragonite`: `Exclusive`, só dos depósitos, lapidáveis e com carta na coleção. Vêm no fim de `ores[]`, `collection[]` e `workshop[].gems`.
+- `Element` ganha `Flow` (Fluxo, aragonita) e `Sun` (Sol, ouropigmento). O jaspe é `Root`, como o rubi: **dois minérios podem ter o mesmo chacra**. `combat.effectiveness[]` passa a 30 pares.
+- Imagem em `public/ores/<OreType>.png`. Nenhuma rota, erro ou formato novo.

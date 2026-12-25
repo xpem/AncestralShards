@@ -7,7 +7,7 @@ import { GameStore } from '../../../services/game.store';
 import { DepositCard } from './deposit-card';
 
 const deposit = (over: Partial<Deposit> = {}): Deposit => ({
-  id: 4, slot: 1, oreType: 'Ruby', rarity: 1, tier: 'Light', element: 'Fire', defenseCurrent: 100, defenseMax: 100,
+  id: 4, slot: 1, oreType: 'Ruby', rarity: 1, tier: 'Light', element: 'Root', defenseCurrent: 100, defenseMax: 100,
   stockRemaining: 50, stockMax: 50, status: 'Sealed', canRotate: true, canAttack: true, canMine: false, counterRatio: 0.05,
   expiresAtUtc: null, unitsPerEnergy: 4, xpPerEnergy: 1, ...over,
 });

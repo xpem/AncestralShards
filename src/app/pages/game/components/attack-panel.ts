@@ -4,6 +4,7 @@ import { GameStore } from '../../../services/game.store';
 import { describeError, messageForCode } from '../../../services/shards-errors';
 import { absorbPerUnit, bestCombination, counterPoints, missingDamage, stageCosts, unitsNeeded } from '../../../shared/attack-math';
 import { depositStatusLabel, formatPoints, tierLabel } from '../../../shared/deposit-info';
+import { ElementIcon } from '../../../shared/element-icon';
 import { ElementLook, elementLook, formatMultiplier, oreColor, oreLabel, stageLabel } from '../../../shared/ore-info';
 
 /** Espera depois da última mudança antes de pedir a prévia (cada prévia conta no limite de requisições). */
@@ -39,6 +40,7 @@ interface Goal { total: number; covered: number; missing: number; }
 /** Tela de ataque a um depósito: escolha de gemas, prévia ao vivo (a fonte da verdade) e confirmação. */
 @Component({
   selector: 'app-attack-panel',
+  imports: [ElementIcon],
   template: `
     <section class="sh-card sh-plate" [attr.data-ui]="'attack-panel-' + deposit().id">
       <div class="sh-row">
@@ -50,7 +52,7 @@ interface Goal { total: number; covered: number; missing: number; }
 
       <p class="sh-muted mt-2 mb-1" [attr.data-ui]="'attack-panel-' + deposit().id + '-summary'">
         <span class="sh-gem" [style.background]="color(deposit().oreType)"></span>
-        {{ label(deposit().oreType) }} · <i class="bi" [class]="depositLook().icon" [style.color]="depositLook().color"></i>
+        {{ label(deposit().oreType) }} · <app-element-icon [look]="depositLook()" />
         {{ depositLook().label }} · {{ tier() }} · {{ status() }} · defesa {{ deposit().defenseCurrent }}/{{ deposit().defenseMax }}
       </p>
       <small class="sh-muted d-block">
@@ -116,7 +118,7 @@ interface Goal { total: number; covered: number; missing: number; }
               </span>
             </div>
             <small class="sh-muted d-block">
-              <i class="bi" [class]="r.look.icon" [style.color]="r.look.color"></i> {{ r.look.label }} ·
+              <app-element-icon [look]="r.look" /> {{ r.look.label }} ·
               {{ side.id === 'attack' ? 'ataque' : 'defesa' }} {{ r.perUnit }} por unidade
               @if (r.multiplier > 1) {
                 · <span [class]="side.id === 'attack' ? 'sh-adv' : 'sh-short'">{{ side.id === 'attack' ? 'vantagem' : 'fraca contra o depósito' }} {{ mult(r.multiplier) }}</span>

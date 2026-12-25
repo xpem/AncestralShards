@@ -1,6 +1,7 @@
-export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst';
+export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst' | 'Orpiment' | 'Jasper' | 'Aragonite';
 export type OreKind = 'Currency' | 'Gem' | 'Exclusive';
-export type Element = 'Neutral' | 'Fire' | 'Water' | 'Wind';
+/** O elemento de um minério é um chacra: Root (Raiz), Flow (Fluxo), Sun (Sol), Heart (Coração), Vision (Visão) e Crown (Coroa). Só o quartzo é Neutral. */
+export type Element = 'Neutral' | 'Root' | 'Flow' | 'Sun' | 'Heart' | 'Vision' | 'Crown';
 export type SkillType = 'DoubleDrop' | 'MineSlots' | 'CartCapacity' | 'Workshop' | 'Deposits' | 'GemAttack'
   | 'MaxEnergy' | 'MaxExploreEnergy' | 'Alchemy';
 export type ItemStage = 'Raw' | 'Polished' | 'Faceted';
@@ -121,12 +122,32 @@ export interface OreDefense { stage: ItemStage; defense: number; }
 export interface OreInfo {
   oreType: OreType; kind: OreKind; element: Element; craftable: boolean;
   attack: OreAttack[]; defense: OreDefense[];
+  /** Raridade como depósito (igual a `deposits.items[].rarity`); `null` = não aparece em depósitos. Ausente em servidor antigo. */
+  rarity?: number | null;
 }
 export interface Effectiveness { attacker: Element; defender: Element; multiplier: number; }   // par ausente vale 1
 export interface Combat {
   effectiveness: Effectiveness[]; energyPerCounterPoint: number;
   /** Dano a mais das gemas atacantes por nível da skill GemAttack (0,02 = +2%). Ausente em servidor antigo. */
   gemAttackBonusPerLevel?: number;
+}
+
+// ---- Coleção (docs/PEDIDO-BACKEND-COLECAO.md) ----
+/** `obtained` é permanente: gastar tudo não desfaz. */
+export interface CollectionStage {
+  stage: ItemStage; obtained: boolean;
+  /** `null` também para o que já era do jogador antes da coleção existir. */
+  obtainedAtUtc: string | null;
+  /** O jogador já abriu a carta depois de obter este acabamento (vale em qualquer aparelho). */
+  seen: boolean;
+  /** A recompensa já foi resgatada; sai uma vez só. */
+  claimed: boolean;
+  reward: MissionReward;
+}
+/** Uma carta; `stages` traz só os acabamentos possíveis do minério, do pior ao melhor. */
+export interface CollectionEntry { oreType: OreType; stages: CollectionStage[]; }
+export interface CollectionClaimResult {
+  rewards: MissionReward; levelUp: boolean; player: Player; inventory: OreAmount[]; collection: CollectionEntry[];
 }
 
 // ---- Depósitos (minas finitas) ----
@@ -198,6 +219,7 @@ export const SHARDS_ERROR_CODES = [
   'DepositDefenseBroken', 'DepositDepleted', 'TooManyOpenDeposits', 'NotEnoughExploreEnergy', 'InvalidAttack',
   'DepositDefenseActive', 'CartFull', 'SkillLocked', 'InvalidMineName',
   'InvalidPotion', 'PotionLocked', 'PotionNotOwned', 'PotionDailyLimit', 'EnergyFull',
+  'InvalidCard', 'CardNotObtained', 'CardAlreadyClaimed',
 ] as const;
 export type ShardsErrorCode = (typeof SHARDS_ERROR_CODES)[number];
 
@@ -210,6 +232,8 @@ export interface ShardsState {
   potions?: PotionsState;
   daily: DailyState | null;          // null até resgatar a Missão 1
   ores: OreInfo[];
+  /** Ausente = servidor antigo, sem a coleção. */
+  collection?: CollectionEntry[];
   combat: Combat;
   deposits: DepositsState | null;    // null enquanto a skill Deposits está no nível 0 (e não há depósito já atacado)
 }

@@ -1,14 +1,16 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AttackRequest, AttackResult, BrewResult, ClaimMissionResult, CollectCartResult, Combat, CraftedStage, CraftResult, DailyClaimResult, DailyMission, DailyMissionType, DailyState,
+  AttackRequest, AttackResult, BrewResult, ClaimMissionResult, CollectCartResult, CollectionClaimResult, CollectionEntry, Combat, CraftedStage, CraftResult, DailyClaimResult, DailyMission, DailyMissionType, DailyState,
   DepositsState, Element, GemType, InventoryItem, ItemStage, WorkshopRecipe, DistributeSkillResult, MineCartUpgrade, MineDepositResult, MineState, Mission, MissionType,
   NextMine, MineSlots, OreAmount, OreInfo, OreType, Player, Potion, PotionsState, PotionType, UsePotionResult, ProductionOption, RenameMineResult, RotateDepositResult, SetProductionResult, ShardsState, Skill, SkillType, UnlockMineResult,
   UpgradeCartResult,
 } from '../models/shards.model';
+import { AuthService } from './auth.service';
 import { ShardsApi } from './shards-api';
+import { canClaimStage, cardKey, obtainedKeys } from '../shared/collection';
 import { mineLabel } from '../shared/mine-name';
-import { oreLabel, stageLabel } from '../shared/ore-info';
+import { oreLabel, rewardText, stageLabel } from '../shared/ore-info';
 import { potionLabel } from '../shared/potion-info';
 export { stageLabel };
 import { describeError, messageForCode } from './shards-errors';
@@ -54,6 +56,7 @@ export interface EnergyLive {
 @Injectable({ providedIn: 'root' })
 export class GameStore {
   private api = inject(ShardsApi);
+  private auth = inject(AuthService);
 
   // ---- Relógio ----
   private readonly tick = signal(Date.now());
@@ -79,6 +82,8 @@ export class GameStore {
   readonly potions = signal<PotionsState | null>(null);
   /** Catálogo de minérios (elemento, ataque e defesa por estágio). Vem do servidor. */
   readonly ores = signal<OreInfo[]>([]);
+  /** Coleção de minérios; `null` = servidor antigo, sem ela (esconde o seletor da aba Progresso). */
+  readonly collection = signal<CollectionEntry[] | null>(null);
   readonly combat = signal<Combat | null>(null);
   /** Depósitos da semana; `null` enquanto a skill Workshop está no nível 0 (esconde a seção inteira). */
   readonly deposits = signal<DepositsState | null>(null);
@@ -89,6 +94,8 @@ export class GameStore {
 
   // ---- Navegação ----
   readonly tab = signal<GameTab>('mines');
+  /** Seção aberta na aba Progresso. */
+  readonly progressView = signal<'missions' | 'collection'>('missions');
 
   /** Abre a aba de habilidades, no topo. */
   goToSkills(): void {
@@ -100,12 +107,23 @@ export class GameStore {
   readonly skillsBadge = computed(() => this.player()?.skillPoints ?? 0);
 
   /** Missões e diárias para resgatar e o baú do dia pronto. */
-  readonly progressBadge = computed(() => {
+  readonly missionsBadge = computed(() => {
     const d = this.daily();
     return (
       this.missions().filter((m) => m.status === 'Completed').length +
       (d ? d.missions.filter((m) => m.status === 'Completed').length + (d.chest.canClaim ? 1 : 0) : 0)
     );
+  });
+
+  /** Acabamentos obtidos com a recompensa por resgatar. */
+  readonly cardRewards = computed(() => (this.collection() ?? []).flatMap((c) => c.stages).filter(canClaimStage).length);
+  /** Tudo o que há para resgatar na aba Progresso. */
+  readonly progressBadge = computed(() => this.missionsBadge() + this.cardRewards());
+
+  /** Minérios com carta nova ou melhorada que o usuário ainda não abriu. */
+  readonly newCards = computed<ReadonlySet<OreType>>(() => {
+    const fresh = (this.collection() ?? []).filter((c) => c.stages.some((s) => s.obtained && !s.seen));
+    return new Set(fresh.map((c) => c.oreType));
   });
 
   /** Depósitos abertos com a defesa derrubada e estoque: prontos para extrair. */
@@ -135,6 +153,10 @@ export class GameStore {
   private rolloverWeek: string | null = null;
   /** Último passo de regeneração de defesa já recarregado (ms). */
   private regenSeen = 0;
+  /** Dono da coleção em memória: a store sobrevive ao logout, e a de outra conta não serve de comparação. */
+  private cardsUser: string | null = null;
+  /** Cartas novas do último `state`, à espera do fim da ação para entrar no aviso. */
+  private unlockedCards: string[] = [];
   private onVisibility = () => {
     if (document.visibilityState === 'visible') void this.load();
   };
@@ -572,6 +594,8 @@ export class GameStore {
       this.player.set(res.player);
       this.inventory.set(res.inventory);
       this.daily.set(res.daily);
+      // A recompensa pode trazer minério novo, e a coleção só vem no state.
+      await this.fetchState();
       this.notify('success', res.levelUp ? okLevelUp : ok);
       if (res.daily.streak.days > streakBefore) this.notify('success', `Sequência de ${res.daily.streak.days} dias!`);
       return res;
@@ -600,10 +624,64 @@ export class GameStore {
     this.workshop.set(s.workshop ?? []);
     this.potions.set(s.potions ?? null);
     this.ores.set(s.ores ?? []);
+    this.applyCollection(s.collection);
     this.combat.set(s.combat ?? null);
     this.deposits.set(s.deposits ?? null);
     if (!s.deposits && this.tab() === 'deposits') this.tab.set('mines');
     this.loaded.set(true);
+  }
+
+  /** Guarda a coleção e separa as cartas desbloqueadas desde o último `state`. */
+  private applyCollection(next: CollectionEntry[] | undefined): void {
+    const user = this.auth.userId() ?? 'anon';
+    const before = user === this.cardsUser ? this.collection() : null;
+    this.collection.set(next ?? null);
+    if (!next) return;
+
+    this.cardsUser = user;
+    if (!before) return;
+    const known = new Set(obtainedKeys(before));
+    for (const c of next) {
+      for (const s of c.stages) {
+        if (s.obtained && !known.has(cardKey(c.oreType, s.stage))) this.unlockedCards.push(`${oreLabel(c.oreType)} (${stageLabel(s.stage).toLowerCase()})`);
+      }
+    }
+  }
+
+  /** O usuário abriu a carta: some o selo "Nova", já na tela e depois no servidor. */
+  async markCardSeen(ore: OreType): Promise<void> {
+    if (!this.newCards().has(ore)) return;
+    this.collection.update((list) =>
+      list && list.map((c) => (c.oreType === ore ? { ...c, stages: c.stages.map((s) => (s.obtained ? { ...s, seen: true } : s)) } : c)),
+    );
+    try {
+      await this.enqueue(async () => this.collection.set(await this.withRetry(() => firstValueFrom(this.api.markCardSeen(ore)))));
+    } catch {
+      // Só o selo depende disto: não vale um aviso de erro. Ele volta no próximo `state` e some ao abrir de novo.
+    }
+  }
+
+  /** Resgata a recompensa de um acabamento obtido. */
+  claimCard(ore: OreType, stage: ItemStage): Promise<CollectionClaimResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.claimCard(ore, stage)));
+      this.player.set(res.player);
+      this.inventory.set(res.inventory);
+      this.collection.set(res.collection);
+      await this.fetchState();
+      this.notify('success', `Recompensa da carta: ${rewardText(res.rewards)}.${res.levelUp ? ' Você subiu de nível!' : ''}`);
+      return res;
+    });
+  }
+
+  /** O `notice` é um slot único: junta as cartas novas ao aviso que a ação acabou de dar (`since` = `seq` no início dela). */
+  private announceCards(since: number): void {
+    if (this.unlockedCards.length === 0) return;
+    const text = `${this.unlockedCards.length === 1 ? 'Carta nova' : 'Cartas novas'}: ${this.unlockedCards.join(', ')}`;
+    this.unlockedCards = [];
+    const current = this.notice();
+    if (current && current.id > since) this.notify(current.kind, `${current.text} · ${text}`);
+    else this.notify('success', text);
   }
 
   private async safeFetch(): Promise<void> {
@@ -640,7 +718,14 @@ export class GameStore {
   /** Ações em série: a resposta de uma nunca é atropelada pelo `state` de outra. */
   private enqueue<T>(fn: () => Promise<T>): Promise<T> {
     this.queued.update((n) => n + 1);
-    const run = this.chain.then(fn);
+    const run = this.chain.then(async () => {
+      const since = this.seq;
+      try {
+        return await fn();
+      } finally {
+        this.announceCards(since);
+      }
+    });
     this.chain = run.catch(() => undefined).finally(() => this.queued.update((n) => n - 1));
     return run;
   }

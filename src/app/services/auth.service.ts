@@ -24,6 +24,16 @@ export class AuthService {
     return this.cookies.get(this.TOKEN_KEY) || null;
   }
 
+  /** Id do usuário no token (claim `uid`), para a store perceber a troca de conta. */
+  userId(): string | null {
+    try {
+      const payload = this.getToken()!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return String(JSON.parse(atob(payload)).uid ?? '') || null;
+    } catch {
+      return null;
+    }
+  }
+
   saveTokens(tokens: AuthTokens, rememberMe = false): void {
     const options = {
       ...(rememberMe ? { expires: 30 } : {}),

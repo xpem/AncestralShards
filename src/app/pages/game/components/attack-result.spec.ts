@@ -9,7 +9,7 @@ const result = (over: Partial<AttackResult> = {}): AttackResult => ({
   preview: false, canConfirm: true, blocker: null, defenseBefore: 56, damageDealt: 56, defenseAfter: 0, broken: true,
   attackersUsed: [{ oreType: 'Ruby', stage: 'Polished', quantity: 14 }], defendersUsed: [],
   counterAttack: 2.8, absorbed: 0, unabsorbed: 2.8, energyCost: 9, exploreEnergyAfter: 63,
-  deposit: { oreType: 'Ruby', element: 'Fire', defenseMax: 56, stockRemaining: 747 } as AttackResult['deposit'],
+  deposit: { oreType: 'Ruby', element: 'Root', defenseMax: 56, stockRemaining: 747 } as AttackResult['deposit'],
   inventory: { items: [] }, player: {} as AttackResult['player'], deposits: {} as AttackResult['deposits'], missions: [], ...over,
 });
 
