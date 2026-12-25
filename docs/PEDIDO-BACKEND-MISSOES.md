@@ -58,3 +58,4 @@ recompensa já chegam em `state.missions`. Nenhum texto de missão fica no códi
 
 ## Fora do escopo
 Missões repetíveis (ex.: "lapide 10 gemas") ficam para depois de observar o uso das cinco acima.
+
