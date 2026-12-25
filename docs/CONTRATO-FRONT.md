@@ -315,7 +315,7 @@ Detalhes e exemplos de JSON: `PLANO-FRONT-OFICINA.md` (seções 12 e 13, no back
 
 ## 11. Atualização — minas finitas (depósitos), skill Deposits e pré-requisitos
 
-Contratos no backend (`Shards/`), em ordem: `PLANO-FRONT-OFICINA.md`, `PLANO-FRONT-CATALOGO.md`, `PLANO-FRONT-DEPOSITOS.md`, `PLANO-FRONT-ATAQUE.md`, `PLANO-FRONT-EXTRACAO.md`. **Onde divergirem deste documento, valem eles.** Os tipos estão em `src/app/models/shards.model.ts`.
+Contratos no backend (`Shards/`), em ordem: `PLANO-FRONT-OFICINA.md`, `PLANO-FRONT-CATALOGO.md`, `PLANO-FRONT-DEPOSITOS.md`, `PLANO-FRONT-ATAQUE.md`, `PLANO-FRONT-EXTRACAO.md`. **Onde divergirem deste documento, valem eles.** As poções estão em `docs/PEDIDO-BACKEND-POCOES.md`. Os tipos estão em `src/app/models/shards.model.ts`.
 
 - `state` ganhou `ores[]`, `combat` (`effectiveness[]` e `energyPerCounterPoint`; o formato antigo com `elementCycle` foi removido), `deposits` e, em `player`, os 4 campos da energia de exploração.
 - `SkillType` ganhou `Deposits` (níveis 1 a 3: cada nível libera uma raridade). Todo `skills[]` traz `nextRequirement { minPlayerLevel, requiresSkill, requiresSkillLevel, met }` (`null` no nível máximo ou sem pré-requisito). `met: false` = cadeado; subir mesmo assim dá `400 SkillLocked` e não gasta o ponto.

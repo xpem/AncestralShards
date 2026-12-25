@@ -42,6 +42,11 @@ const MESSAGES: Record<ShardsErrorCode, string> = {
   InvalidAttack: 'Ataque inválido: escolha gemas atacantes que causem dano.',
   DepositDefenseActive: 'Derrube a defesa do depósito antes de extrair.',
   InvalidMineName: 'Nome inválido: use até 20 caracteres.',
+  InvalidPotion: 'Poção inválida.',
+  PotionLocked: 'Libere esta poção com a habilidade Alquimia.',
+  PotionNotOwned: 'Você não tem esta poção.',
+  PotionDailyLimit: 'Você já usou a poção de hoje.',
+  EnergyFull: 'A energia já está cheia.',
   SkillLocked: 'Esta habilidade ainda não está liberada: falta nível do jogador ou outra habilidade. O ponto não foi gasto.',
 };
 

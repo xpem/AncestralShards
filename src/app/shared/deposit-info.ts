@@ -14,7 +14,7 @@ export const formatPoints = (n: number): string => String(Math.round(n * 100) / 
 export const SKILL_LABEL: Record<SkillType, string> = {
   DoubleDrop: 'Drop duplo', MineSlots: 'Minas', CartCapacity: 'Vagonete', Workshop: 'Oficina', Deposits: 'Depósitos',
   GemAttack: 'Ataque das gemas',
-  MaxEnergy: 'Energia máxima', MaxExploreEnergy: 'Exploração máxima',
+  MaxEnergy: 'Energia máxima', MaxExploreEnergy: 'Exploração máxima', Alchemy: 'Alquimia',
 };
 export const skillLabel = (t: string): string => (SKILL_LABEL as Record<string, string | undefined>)[t] ?? t;
 

@@ -2,7 +2,7 @@ export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst';
 export type OreKind = 'Currency' | 'Gem' | 'Exclusive';
 export type Element = 'Neutral' | 'Fire' | 'Water' | 'Wind';
 export type SkillType = 'DoubleDrop' | 'MineSlots' | 'CartCapacity' | 'Workshop' | 'Deposits' | 'GemAttack'
-  | 'MaxEnergy' | 'MaxExploreEnergy';
+  | 'MaxEnergy' | 'MaxExploreEnergy' | 'Alchemy';
 export type ItemStage = 'Raw' | 'Polished' | 'Faceted';
 export type GemType = Exclude<OreType, 'Quartz'>;
 /** Estágios que atacam, defendem e saem da oficina (bruto não conta). */
@@ -13,8 +13,9 @@ export type MissionType =
   | 'Diversification' | 'Collector' | 'PolishBatch' | 'FullSet' | 'FacetBatch'
   | 'ThirdMine' | 'FullCart' | 'DoubleLuck' | 'FirstAttack' | 'VaultOpened' | 'Extractor'
   | 'DoubleDropTraining' | 'CartLevel3' | 'OpenDeposits' | 'NameMine' | 'MaxEnergyTraining' | 'DepositDepleted'
-  | 'GemAttackTraining' | 'MaxExploreTraining' | 'CartLevel6';
-export type DailyMissionType = 'Login' | 'Energy' | 'Cart' | 'Quartz' | 'Gems' | 'Polish' | 'Facet' | 'Explore';
+  | 'GemAttackTraining' | 'MaxExploreTraining' | 'CartLevel6'
+  | 'AlchemyTraining' | 'FirstBrew' | 'FirstPotion' | 'AncestralBrew';
+export type DailyMissionType = 'Login' | 'Energy' | 'Cart' | 'Quartz' | 'Gems' | 'Polish' | 'Facet' | 'Explore' | 'Brew';
 export type MissionStatus = 'Active' | 'Completed' | 'Claimed';
 
 export interface OreAmount { oreType: OreType; quantity: number; }
@@ -82,6 +83,36 @@ export interface WorkshopRecipe {
 export interface CraftRequest { gem: GemType; stage: CraftedStage; times?: number; }
 export interface CraftResult {
   crafted: InventoryItem; spent: InventoryItem[]; inventory: InventoryRes; missions: Mission[]; dailyMissions: DailyMission[];
+}
+
+// ---- Poções (docs/PEDIDO-BACKEND-POCOES.md) ----
+export type PotionType = 'Mining' | 'Explore' | 'Ancestral';
+export interface Potion {
+  type: PotionType;
+  /** Nível da skill Alchemy que libera a receita. */
+  level: number;
+  /** Quanto recupera em cada barra (0 = não mexe nela). */
+  energy: number; exploreEnergy: number;
+  /** Gemas brutas gastas por poção. */
+  cost: OreAmount[];
+  /** Poções guardadas. */
+  quantity: number;
+  skillAllows: boolean; canAfford: boolean;
+}
+export interface PotionsState {
+  /** Usos que restam hoje em cada barra; uma poção das duas barras gasta os dois. */
+  energyUsesLeft: number; exploreUsesLeft: number;
+  resetsAtUtc: string;
+  items: Potion[];
+}
+export interface BrewRequest { type: PotionType; times?: number; }
+export interface BrewResult {
+  brewed: { type: PotionType; quantity: number }; spent: InventoryItem[]; inventory: InventoryRes; potions: PotionsState;
+  missions: Mission[]; dailyMissions: DailyMission[];
+}
+/** `energyGained` e `exploreEnergyGained` são o que entrou de fato (o que passa do teto se perde). */
+export interface UsePotionResult {
+  type: PotionType; energyGained: number; exploreEnergyGained: number; player: Player; potions: PotionsState; missions: Mission[];
 }
 
 // ---- Catálogo e combate (state.ores / state.combat) ----
@@ -166,6 +197,7 @@ export const SHARDS_ERROR_CODES = [
   'ChestNotReady', 'ChestAlreadyClaimed', 'DepositNotFound', 'DepositNotRotatable', 'DepositExpired',
   'DepositDefenseBroken', 'DepositDepleted', 'TooManyOpenDeposits', 'NotEnoughExploreEnergy', 'InvalidAttack',
   'DepositDefenseActive', 'CartFull', 'SkillLocked', 'InvalidMineName',
+  'InvalidPotion', 'PotionLocked', 'PotionNotOwned', 'PotionDailyLimit', 'EnergyFull',
 ] as const;
 export type ShardsErrorCode = (typeof SHARDS_ERROR_CODES)[number];
 
@@ -174,6 +206,8 @@ export interface ShardsState {
   missions: Mission[]; nextMine: NextMine | null; productions: ProductionOption[]; mineSlots: MineSlots;
   cartUpgrades: MineCartUpgrade[];
   workshop: WorkshopRecipe[];
+  /** Ausente = servidor antigo, sem poções. */
+  potions?: PotionsState;
   daily: DailyState | null;          // null até resgatar a Missão 1
   ores: OreInfo[];
   combat: Combat;

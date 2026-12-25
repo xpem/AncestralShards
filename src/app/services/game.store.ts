@@ -1,14 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AttackRequest, AttackResult, ClaimMissionResult, CollectCartResult, Combat, CraftedStage, CraftResult, DailyClaimResult, DailyMission, DailyMissionType, DailyState,
+  AttackRequest, AttackResult, BrewResult, ClaimMissionResult, CollectCartResult, Combat, CraftedStage, CraftResult, DailyClaimResult, DailyMission, DailyMissionType, DailyState,
   DepositsState, Element, GemType, InventoryItem, ItemStage, WorkshopRecipe, DistributeSkillResult, MineCartUpgrade, MineDepositResult, MineState, Mission, MissionType,
-  NextMine, MineSlots, OreAmount, OreInfo, OreType, Player, ProductionOption, RenameMineResult, RotateDepositResult, SetProductionResult, ShardsState, Skill, SkillType, UnlockMineResult,
+  NextMine, MineSlots, OreAmount, OreInfo, OreType, Player, Potion, PotionsState, PotionType, UsePotionResult, ProductionOption, RenameMineResult, RotateDepositResult, SetProductionResult, ShardsState, Skill, SkillType, UnlockMineResult,
   UpgradeCartResult,
 } from '../models/shards.model';
 import { ShardsApi } from './shards-api';
 import { mineLabel } from '../shared/mine-name';
 import { oreLabel, stageLabel } from '../shared/ore-info';
+import { potionLabel } from '../shared/potion-info';
 export { stageLabel };
 import { describeError, messageForCode } from './shards-errors';
 
@@ -74,6 +75,8 @@ export class GameStore {
   readonly mineSlots = signal<MineSlots | null>(null);
   readonly cartUpgrades = signal<MineCartUpgrade[]>([]);
   readonly workshop = signal<WorkshopRecipe[]>([]);
+  /** Poções: receitas, estoque e usos de hoje; `null` = servidor antigo, sem poções. */
+  readonly potions = signal<PotionsState | null>(null);
   /** Catálogo de minérios (elemento, ataque e defesa por estágio). Vem do servidor. */
   readonly ores = signal<OreInfo[]>([]);
   readonly combat = signal<Combat | null>(null);
@@ -164,6 +167,15 @@ export class GameStore {
     for (const item of this.inventory()) map.set(item.oreType, item.quantity);
     return map;
   });
+
+  /** Quanto da poção se perderia agora em cada barra por passar do teto (já desconta as minerações na fila). */
+  potionWaste(potion: Potion): { energy: number; explore: number } {
+    const p = this.player();
+    if (!p) return { energy: 0, explore: 0 };
+    const room = p.maxEnergy - this.availableEnergy();
+    const exploreRoom = p.exploreMaxEnergy - (this.exploreLive()?.energy ?? p.exploreEnergy);
+    return { energy: Math.max(0, potion.energy - room), explore: Math.max(0, potion.exploreEnergy - exploreRoom) };
+  }
 
   quantityOf(ore: OreType): number {
     return this.inventoryMap().get(ore) ?? 0;
@@ -436,6 +448,41 @@ export class GameStore {
     }).finally(() => this.crafting.set(false));
   }
 
+  // ---- Poções ----
+
+  brew(type: PotionType, times: number): Promise<BrewResult | null> {
+    this.crafting.set(true);
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.brew({ type, times })));
+      this.fullInventory.set(res.inventory.items);
+      this.potions.set(res.potions);
+      const completed = this.mergeBoth(res.missions, res.dailyMissions);
+      await this.fetchState();
+      this.notify('success', `Criada: ${res.brewed.quantity}× ${potionLabel(type)}.`);
+      this.announceCompleted(completed);
+      return res;
+    }).finally(() => this.crafting.set(false));
+  }
+
+  usePotion(type: PotionType): Promise<UsePotionResult | null> {
+    return this.act(async () => {
+      // Envia antes as minerações na fila: sem isso o servidor veria a barra mais cheia do que a tela mostra.
+      await this.flushPending();
+      if (Object.keys(this.pending()).length > 0) return null; // não saíram (429): o aviso já foi dado, a poção fica guardada
+      const res = await this.withRetry(() => firstValueFrom(this.api.usePotion(type)));
+      this.player.set(res.player);
+      this.potions.set(res.potions);
+      const completed = this.mergeMissions(res.missions);
+      await this.fetchState();
+      const gained: string[] = [];
+      if (res.energyGained > 0) gained.push(`+${res.energyGained} de energia`);
+      if (res.exploreEnergyGained > 0) gained.push(`+${res.exploreEnergyGained} de exploração`);
+      this.notify('success', `${potionLabel(type)}: ${gained.join(' e ')}.`);
+      this.announceCompleted(completed);
+      return res;
+    });
+  }
+
   // ---- Depósitos: aplica a resposta e refaz o state (workshop e `canAfford` dependem do inventário) ----
 
   rotateDeposit(id: number): Promise<RotateDepositResult | null> {
@@ -551,6 +598,7 @@ export class GameStore {
     this.mineSlots.set(s.mineSlots ?? null);
     this.cartUpgrades.set(s.cartUpgrades ?? []);
     this.workshop.set(s.workshop ?? []);
+    this.potions.set(s.potions ?? null);
     this.ores.set(s.ores ?? []);
     this.combat.set(s.combat ?? null);
     this.deposits.set(s.deposits ?? null);

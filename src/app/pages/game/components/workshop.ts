@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { CraftedStage, GemType, ItemStage, OreAmount, OreType, WorkshopGem, WorkshopRecipe } from '../../../models/shards.model';
 import { GameStore, MAX_TIMES, stageLabel } from '../../../services/game.store';
 import { ElementLook, elementLook, oreColor, oreLabel } from '../../../shared/ore-info';
+import { Potions } from './potions';
 
 type Crafted = CraftedStage;
 const STAGES: ItemStage[] = ['Raw', 'Polished', 'Faceted'];
@@ -15,6 +16,7 @@ interface Check {
 
 @Component({
   selector: 'app-workshop',
+  imports: [Potions],
   template: `
     <section class="sh-card sh-plate" id="oficina" data-ui="workshop">
       <h2 class="sh-title"><i class="bi bi-gem me-2"></i>Gemas</h2>
@@ -83,6 +85,7 @@ interface Check {
         }
       </div>
     </section>
+    <app-potions />
   `,
 })
 export class Workshop implements OnInit {

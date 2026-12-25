@@ -66,6 +66,27 @@ describe('GameStore', () => {
     rerolls: { used: 0, freeLeft: 1, nextCost: null, canAfford: true }, items, ...over,
   });
 
+  it('potionWaste desconta o que cabe em cada barra', () => {
+    store.player.set(player({ energy: 80, exploreEnergy: 60 }));
+    const potion = { type: 'Ancestral' as const, level: 3, energy: 75, exploreEnergy: 36, cost: [], quantity: 1, skillAllows: true, canAfford: false };
+    expect(store.potionWaste(potion)).toEqual({ energy: 55, explore: 24 });
+    store.player.set(player({ energy: 0, exploreEnergy: 0 }));
+    expect(store.potionWaste(potion)).toEqual({ energy: 0, explore: 0 });
+  });
+
+  it('usePotion envia antes as minerações na fila', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    store.player.set(player());
+    store.mines.set([{ mineNumber: 1, production: 'Quartz', cartLevel: 0, cartCapacity: 100, cartAmount: 0, cartFullAtUtc: null, oresPerMinute: 0, asOfMs: Date.now() }]);
+    store.mine(1, 1);
+    void store.usePotion('Mining');
+    await new Promise((r) => setTimeout(r));
+    http.expectNone('/api/Shards/potions/Mining/use');
+    http.expectOne('/api/Shards/mines/1/mine').flush({ drops: [], doubleDrops: 0, xpGained: 0, levelUp: false, player: player({ energy: 99 }), missions: [], dailyMissions: [] });
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/Shards/potions/Mining/use');
+  });
+
   it('pontos de habilidade contam na aba Habilidades, não na Progresso', () => {
     store.player.set(player({ skillPoints: 3 }));
     expect(store.skillsBadge()).toBe(3);

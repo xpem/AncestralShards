@@ -12,6 +12,7 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
   Deposits: { label: 'Depósitos', description: 'Cada nível libera os minérios de uma raridade a mais nas ofertas semanais.' },
   GemAttack: { label: 'Ataque das gemas', description: 'Aumenta o dano das gemas atacantes nos depósitos.' },
   MaxEnergy: { label: 'Energia máxima', description: 'Aumenta a barra de energia. A velocidade de recarga não muda.' },
+  Alchemy: { label: 'Alquimia', description: 'Cada nível libera uma poção na Oficina: mineração, exploração e o Elixir Ancestral.' },
   MaxExploreEnergy: { label: 'Exploração máxima', description: 'Aumenta a barra de exploração. A velocidade de recarga não muda.' },
 };
 

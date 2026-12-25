@@ -6,12 +6,13 @@ import { oreLabel } from '../../../shared/ore-info';
 
 const SKILL_POINT_MISSIONS: MissionType[] = [
   'CartTraining', 'DoubleDropTraining', 'OpenWorkshop', 'OpenDeposits', 'DoubleLuck',
-  'MaxEnergyTraining', 'GemAttackTraining', 'MaxExploreTraining',
+  'MaxEnergyTraining', 'GemAttackTraining', 'MaxExploreTraining', 'AlchemyTraining',
 ];
 /** Missões que pedem um ponto numa skill com pré-requisito (o requisito vem de `skills[].nextRequirement`). */
 const GATED_SKILL: Partial<Record<MissionType, SkillType>> = {
   OpenWorkshop: 'Workshop', OpenDeposits: 'Deposits',
   MaxEnergyTraining: 'MaxEnergy', GemAttackTraining: 'GemAttack', MaxExploreTraining: 'MaxExploreEnergy',
+  AlchemyTraining: 'Alchemy',
 };
 /** Missões que se cumprem na aba de depósitos. */
 const DEPOSIT_MISSIONS: MissionType[] = ['FirstAttack', 'VaultOpened', 'Extractor', 'DepositDepleted'];

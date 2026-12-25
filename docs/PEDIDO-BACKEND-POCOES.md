@@ -1,6 +1,6 @@
 # Pedido ao backend: poções de energia
 
-**Situação:** planejado em 24/12/2026. Nada implementado. Os números são de partida e precisam passar pela simulação (seção 9) antes de irem para produção.
+**Situação:** implementado no backend e no front em 24/12/2026, testado no banco local. Os números passaram pela simulação e não mudaram (`Shards/Docs/SIMULACAO-ECONOMIA.md`, seção "Poções de energia"; o item 4 da seção 9, depósitos por semana, não foi simulado). Falta o dono aplicar a migration `AddPotions` em produção antes de publicar o backend.
 
 Origem: sessão do front. O front não altera o backend; este documento descreve o que pedir à sessão do backend.
 Referências lidas: `GameBalanceOptions.cs` e o validador, `GameRules.cs`, `WorkshopService.cs`, `MineService.cs`, `PlayerSkillService.cs`, `PlayerDTO.cs`, `ShardsDbctx.cs`, `ShardsController.cs`, `appsettings.json` e `SIMULACAO-ECONOMIA.md`.

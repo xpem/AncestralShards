@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AttackRequest, AttackResult, ClaimMissionResult, CollectCartResult, MineDepositRequest, MineDepositResult, RotateDepositResult, CraftRequest, DailyClaimResult, DailyMissionType, CraftResult, InventoryRes, DistributeSkillRequest, DistributeSkillResult, MineRequest, MineResult,
+  AttackRequest, AttackResult, BrewRequest, BrewResult, PotionType, UsePotionResult, ClaimMissionResult, CollectCartResult, MineDepositRequest, MineDepositResult, RotateDepositResult, CraftRequest, DailyClaimResult, DailyMissionType, CraftResult, InventoryRes, DistributeSkillRequest, DistributeSkillResult, MineRequest, MineResult,
   MissionType, OreType, RenameMineRequest, RenameMineResult, SetProductionRequest, SetProductionResult, ShardsState, SkillType, UnlockMineResult, UpgradeCartResult,
 } from '../models/shards.model';
 
@@ -55,6 +55,14 @@ export class ShardsApi {
 
   craft(body: CraftRequest): Observable<CraftResult> {
     return this.http.post<CraftResult>(`${this.base}/workshop/craft`, body);
+  }
+
+  brew(body: BrewRequest): Observable<BrewResult> {
+    return this.http.post<BrewResult>(`${this.base}/workshop/brew`, body);
+  }
+
+  usePotion(type: PotionType): Observable<UsePotionResult> {
+    return this.http.post<UsePotionResult>(`${this.base}/potions/${type}/use`, null);
   }
 
   claimMission(missionType: MissionType): Observable<ClaimMissionResult> {

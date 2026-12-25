@@ -1,9 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { GameStore } from '../../../services/game.store';
 import { energyCaption } from '../../../shared/energy';
+import { PotionUse } from './potion-use';
 
 @Component({
   selector: 'app-energy-bar',
+  imports: [PotionUse],
   template: `
     @if (player(); as p) {
       <section class="sh-card" data-ui="energy-bar">
@@ -15,6 +17,9 @@ import { energyCaption } from '../../../shared/energy';
           <div class="sh-bar-fill energy" [style.width.%]="percent()"></div>
         </div>
         <small class="sh-muted">{{ caption() }}</small>
+        @if (potion(); as po) {
+          <app-potion-use [potion]="po" ui="energy-potion" />
+        }
       </section>
     }
   `,
@@ -22,6 +27,9 @@ import { energyCaption } from '../../../shared/energy';
 export class EnergyBar {
   protected store = inject(GameStore);
   protected player = this.store.player;
+
+  /** A poção que só mexe nesta barra (a das duas barras é usada na Oficina). */
+  protected potion = computed(() => this.store.potions()?.items.find((p) => p.energy > 0 && p.exploreEnergy === 0));
 
   protected percent = computed(() => {
     const p = this.player();
