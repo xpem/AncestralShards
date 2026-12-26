@@ -1,6 +1,7 @@
-import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { GameStore, GameTab, formatMineSummary } from '../../services/game.store';
+import { ControlIcon, Icon, IconName } from '../../shared/icon';
 import { Collection } from './components/collection';
 import { DailyPanel } from './components/daily-panel';
 import { DepositsPanel } from './components/deposits-panel';
@@ -15,20 +16,23 @@ import { Toast } from './components/toast';
 
 @Component({
   selector: 'app-game',
-  imports: [Collection, DailyPanel, DepositsPanel, EnergyBar, Inventory, MineCard, MissionList, NextMine, Skills, Toast, Workshop],
+  imports: [Collection, ControlIcon, DailyPanel, DepositsPanel, EnergyBar, Icon, Inventory, MineCard, MissionList, NextMine, Skills, Toast, Workshop],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })
 export class Game implements OnInit, OnDestroy {
   protected auth = inject(AuthService);
   protected store = inject(GameStore);
+  /** Gaveta do inventário; aberta, o resto da tela fica inerte. */
+  protected readonly inventoryOpen = signal(false);
+  private inventoryBtn = viewChild<ElementRef<HTMLButtonElement>>('inventoryBtn');
   /** A aba de depósitos só existe depois que o servidor libera `state.deposits` (skill Workshop). */
-  protected readonly tabs = computed<{ id: GameTab; label: string; icon: string }[]>(() => [
-    { id: 'mines', label: 'Minas', icon: 'bi-minecart-loaded' },
-    ...(this.store.deposits() ? [{ id: 'deposits' as const, label: 'Depósitos', icon: 'bi-box-seam' }] : []),
-    { id: 'workshop', label: 'Oficina', icon: 'bi-gem' },
-    { id: 'skills', label: 'Habilidades', icon: 'bi-lightbulb' },
-    { id: 'progress', label: 'Progresso', icon: 'bi-trophy' },
+  protected readonly tabs = computed<{ id: GameTab; label: string; icon: IconName }[]>(() => [
+    { id: 'mines', label: 'Minas', icon: 'minecart' },
+    ...(this.store.deposits() ? [{ id: 'deposits' as const, label: 'Depósitos', icon: 'chest' as const }] : []),
+    { id: 'workshop', label: 'Oficina', icon: 'hammer' },
+    { id: 'skills', label: 'Habilidades', icon: 'bulb' },
+    { id: 'progress', label: 'Progresso', icon: 'trophy' },
   ]);
 
   /** Pendências de cada aba: um número ou, para carta nova, só um ponto. */
@@ -54,6 +58,12 @@ export class Game implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.store.stop();
+  }
+
+  /** Fecha a gaveta e devolve o foco ao botão (depois que o cabeçalho deixa de ser inerte). */
+  protected closeInventory(): void {
+    this.inventoryOpen.set(false);
+    setTimeout(() => this.inventoryBtn()?.nativeElement.focus());
   }
 
   protected summary(): string {

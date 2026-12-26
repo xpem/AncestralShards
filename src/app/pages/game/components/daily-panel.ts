@@ -1,18 +1,20 @@
 import { Component, computed, inject } from '@angular/core';
 import { DailyMission, MissionReward } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
+import { Icon } from '../../../shared/icon';
 import { formatHm } from '../../../shared/format';
 import { oreLabel } from '../../../shared/ore-info';
 
 @Component({
   selector: 'app-daily-panel',
+  imports: [Icon],
   template: `
     @if (store.daily(); as d) {
       <section class="sh-card sh-plate" data-ui="daily-panel">
         <div class="sh-row">
-          <h2 class="sh-title"><i class="bi bi-calendar-check me-2"></i>Missões do dia</h2>
+          <h2 class="sh-title"><app-icon name="calendar" class="me-2" />Missões do dia</h2>
           <span class="sh-muted" title="Tempo até o próximo dia" data-ui="daily-countdown">
-            <i class="bi bi-hourglass-split"></i> {{ countdown() }}
+            <app-icon name="hourglass" [size]="16" /> {{ countdown() }}
           </span>
         </div>
         <p class="sh-muted mb-2" data-ui="daily-streak">
@@ -41,10 +43,10 @@ import { oreLabel } from '../../../shared/ore-info';
                 <div class="sh-bar-fill mission" [style.width.%]="percent(m)"></div>
               </div>
             }
-            <small class="sh-reward"><i class="bi bi-stars"></i> Recompensa: {{ reward(m.reward) }}</small>
+            <small class="sh-reward"><app-icon name="star" [size]="16" /> Recompensa: {{ reward(m.reward) }}</small>
             @if (m.status === 'Completed') {
               <button type="button" class="sh-btn sh-btn-alt sh-btn-block" [attr.data-ui]="'daily-mission-' + m.type + '-claim-btn'" [disabled]="store.busy()" (click)="store.claimDaily(m.type)">
-                <i class="bi bi-gift"></i> Resgatar
+                <app-icon name="gift" [size]="16" /> Resgatar
               </button>
             }
           </article>
@@ -52,7 +54,7 @@ import { oreLabel } from '../../../shared/ore-info';
 
         <article class="sh-quest" data-ui="daily-chest" [class.done]="d.chest.canClaim">
           <div class="sh-row">
-            <h3 class="sh-quest-title"><i class="bi bi-box2-heart me-1"></i>Baú do dia</h3>
+            <h3 class="sh-quest-title"><app-icon name="daily-chest" class="me-2" />Baú do dia</h3>
             @if (d.chest.claimed) {
               <span class="sh-tag">Aberto</span>
             }
@@ -61,7 +63,7 @@ import { oreLabel } from '../../../shared/ore-info';
             <p class="sh-quest-desc">Baú aberto. Volte amanhã.</p>
           }
           <small class="sh-reward">
-            <i class="bi bi-stars"></i> {{ d.chest.claimed ? 'Amanhã' : 'Recompensa' }}: {{ reward(d.chest.reward) }}
+            <app-icon name="star" [size]="16" /> {{ d.chest.claimed ? 'Amanhã' : 'Recompensa' }}: {{ reward(d.chest.reward) }}
             @if (lastCycleDay()) {
               <strong> · Amanhã: baú em dobro</strong>
             }
@@ -69,7 +71,7 @@ import { oreLabel } from '../../../shared/ore-info';
           @if (!d.chest.claimed) {
             <button type="button" class="sh-btn sh-btn-alt sh-btn-block" data-ui="daily-chest-claim-btn" [disabled]="store.busy() || !d.chest.canClaim"
                     (click)="store.claimDailyChest()">
-              <i class="bi bi-box2-heart"></i> Abrir baú
+              <app-icon name="daily-chest" [size]="16" /> Abrir baú
             </button>
           }
         </article>

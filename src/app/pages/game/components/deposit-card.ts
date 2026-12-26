@@ -4,17 +4,19 @@ import { formatOres, GameStore, MAX_TIMES } from '../../../services/game.store';
 import { depositStatusLabel, tierLabel } from '../../../shared/deposit-info';
 import { formatDuration } from '../../../shared/format';
 import { ElementIcon } from '../../../shared/element-icon';
-import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore-info';
+import { elementLook, oreLabel, stageLabel } from '../../../shared/ore-info';
+import { ControlIcon, Icon } from '../../../shared/icon';
+import { OreIcon } from '../../../shared/ore-icon';
 
 /** Cartão de um depósito: elemento, defesa, estoque e as ações que o estado dele permite (trocar, atacar, extrair). */
 @Component({
   selector: 'app-deposit-card',
-  imports: [ElementIcon],
+  imports: [ControlIcon, ElementIcon, Icon, OreIcon],
   template: `
     <section class="sh-card sh-dep" [class.sh-dep-done]="deposit().status === 'Depleted'" [class.sh-dep-click]="clickable()" [style.--el]="element().color" [attr.data-ui]="'deposit-card-' + deposit().id" (click)="onCardClick($event)">
       <div class="sh-row flex-wrap">
         <h3 class="sh-title mb-0" [attr.data-ui]="'deposit-card-' + deposit().id + '-title'">
-          <span class="sh-gem me-1" [style.background]="oreColor()"></span>{{ oreName() }}
+          <app-ore-icon [ore]="deposit().oreType" [size]="32" class="me-1" />{{ oreName() }}
         </h3>
         <span class="d-flex gap-1 text-nowrap">
           <span class="sh-tag" [attr.data-ui]="'deposit-card-' + deposit().id + '-element'" [title]="'Chacra ' + element().label">
@@ -35,7 +37,7 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
 
       @if (deposit().nextDefenseRegenAtUtc; as at) {
         <small class="sh-muted d-block mb-1" [attr.data-ui]="'deposit-card-' + deposit().id + '-regen'">
-          <i class="bi bi-shield-plus"></i> A defesa volta +{{ deposit().nextDefenseRegen }} em {{ countdown(at) }}
+          <app-icon name="shield" [size]="16" /> A defesa volta +{{ deposit().nextDefenseRegen }} em {{ countdown(at) }}
         </small>
       }
 
@@ -57,7 +59,7 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
       @if (deposit().canAttack) {
         <small class="sh-muted d-block mt-1" [attr.data-ui]="'deposit-card-' + deposit().id + '-advantage'">
           @if (advantage().length > 0) {
-            <i class="bi bi-stars"></i> Vantagem com: {{ advantageText() }}
+            <app-icon name="star" [size]="16" /> Vantagem com: {{ advantageText() }}
           } @else {
             Você não tem gemas lapidadas com vantagem sobre {{ element().label }}.
           }
@@ -67,10 +69,10 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
       @if (deposit().status === 'Sealed') {
         <div class="sh-actions" [attr.data-ui]="'deposit-card-' + deposit().id + '-actions'">
           <button type="button" class="sh-btn" [attr.data-ui]="'deposit-card-' + deposit().id + '-attack-btn'" [disabled]="!deposit().canAttack || store.busy()" (click)="attack.emit(deposit().id)">
-            <i class="bi bi-lightning-charge"></i> Atacar
+            <app-icon name="sword" [size]="16" /> Atacar
           </button>
           <button type="button" class="sh-btn sh-btn-ghost" [attr.data-ui]="'deposit-card-' + deposit().id + '-rotate-btn'" [disabled]="!canRotate() || store.busy()" (click)="store.rotateDeposit(deposit().id)">
-            <i class="bi bi-arrow-repeat"></i> Trocar · {{ rotateCost() }}
+            <app-control-icon name="swap" /> Trocar · {{ rotateCost() }}
           </button>
         </div>
         @if (!deposit().canAttack) {
@@ -83,7 +85,7 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
 
       @if (deposit().status === 'Open' && deposit().defenseCurrent > 0) {
         <button type="button" class="sh-btn sh-btn-block" [attr.data-ui]="'deposit-card-' + deposit().id + '-attack-btn'" [disabled]="!deposit().canAttack || store.busy()" (click)="attack.emit(deposit().id)">
-          <i class="bi bi-lightning-charge"></i> Continuar o ataque
+          <app-icon name="sword" [size]="16" /> Continuar o ataque
         </button>
         @if (!deposit().canAttack) {
           <small class="sh-short d-block mt-1" [attr.data-ui]="'deposit-card-' + deposit().id + '-attack-note'">{{ attackNote() }}</small>
@@ -102,7 +104,7 @@ import { elementLook, oreColor, oreLabel, stageLabel } from '../../../shared/ore
             </span>
           </div>
           <button type="button" class="sh-btn sh-btn-alt sh-btn-block" [attr.data-ui]="'deposit-card-' + deposit().id + '-extract-btn'" [disabled]="max() < 1 || store.busy()" (click)="extract()">
-            <i class="bi bi-gem"></i> Extrair {{ quantity() }} {{ quantity() === 1 ? 'ponto' : 'pontos' }}
+            <app-icon name="pickaxe" [size]="16" /> Extrair {{ quantity() }} {{ quantity() === 1 ? 'ponto' : 'pontos' }}
           </button>
           @if (max() < 1) {
             <small class="sh-short d-block mt-1" [attr.data-ui]="'deposit-card-' + deposit().id + '-extract-note'">Energia de exploração insuficiente.</small>
@@ -136,7 +138,6 @@ export class DepositCard {
   protected tier = computed(() => tierLabel(this.deposit()));
   protected status = computed(() => depositStatusLabel(this.deposit().status));
   protected oreName = computed(() => oreLabel(this.deposit().oreType));
-  protected oreColor = computed(() => oreColor(this.deposit().oreType));
   /** A oficina aceita lapidar este minério (catálogo do servidor). */
   protected craftable = computed(() => this.store.oreMap().get(this.deposit().oreType)?.craftable ?? false);
 

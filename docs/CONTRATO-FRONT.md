@@ -396,3 +396,8 @@ export interface CollectionClaimResult { rewards: MissionReward; levelUp: boolea
 - Recompensas em quartzo: `CartLevel2` 200, `FirstGem` 150, `Diversification` 600 e `Collector` 1.000. O front lê da API.
 - Quem estava no meio da cadeia pode ter **mais de uma missão ativa** em `state.missions`.
 - Nenhuma rota, erro ou formato novo.
+
+## 20. Atualização — três poções por dia
+
+- `potions.energyUsesLeft` e `potions.exploreUsesLeft` vão até **3** (era 1). O front lê da API e mostra quantos restam.
+- `PotionDailyLimit`: "Você já usou todas as poções de hoje."

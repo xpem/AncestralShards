@@ -26,7 +26,7 @@ O jogador mistura gemas brutas na Oficina e cria poções que recuperam energia 
 - Exige a skill `Alchemy` no nível da receita. Aceita `times` de 1 a 100, como o `craft`.
 
 ### Usar
-- **Limite de 1 uso por barra por dia do jogo** (`DailyDay`, a mesma virada das diárias).
+- **Limite de 3 usos por barra por dia do jogo** (era 1 até 26/12/2026; `DailyDay`, a mesma virada das diárias).
 - O Elixir gasta o uso **das duas** barras, então substitui as outras poções no dia, não soma. Se uma delas já foi usada, ele é recusado.
 - **Nunca passa do teto da barra.** O excesso é perdido, e o front avisa antes.
 - Com a barra cheia, a poção é recusada e não é gasta. O Elixir só é recusado por isso quando **as duas** barras estão cheias.

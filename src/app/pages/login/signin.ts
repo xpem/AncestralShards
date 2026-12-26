@@ -4,10 +4,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { UserApiService } from '../../services/user-api';
+import { ControlIcon } from '../../shared/icon';
 
 @Component({
   selector: 'app-signin',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ControlIcon, ReactiveFormsModule, RouterLink],
   templateUrl: './signin.html',
   styleUrl: '../auth.css',
 })

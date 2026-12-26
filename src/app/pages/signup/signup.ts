@@ -3,13 +3,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { UserApiService } from '../../services/user-api';
+import { ControlIcon } from '../../shared/icon';
 
 const mustMatch = (group: AbstractControl): ValidationErrors | null =>
   group.get('password')?.value === group.get('confirmPassword')?.value ? null : { mustMatch: true };
 
 @Component({
   selector: 'app-signup',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ControlIcon, ReactiveFormsModule, RouterLink],
   templateUrl: './signup.html',
   styleUrl: '../auth.css',
 })

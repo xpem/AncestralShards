@@ -1,17 +1,18 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CollectionEntry, OreType } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
+import { Icon } from '../../../shared/icon';
 import { bestStage } from '../../../shared/collection';
 import { OreCard } from './ore-card';
 
 /** Álbum de minérios: uma carta por minério que não é moeda. O total vem do servidor. */
 @Component({
   selector: 'app-collection',
-  imports: [OreCard],
+  imports: [Icon, OreCard],
   template: `
     <section class="sh-card sh-plate" data-ui="collection">
       <div class="sh-row">
-        <h2 class="sh-title mb-0"><i class="bi bi-collection me-2"></i>Coleção</h2>
+        <h2 class="sh-title mb-0"><app-icon name="cards" class="me-2" />Coleção</h2>
         <span class="sh-count" title="Acabamentos obtidos" data-ui="collection-progress">{{ obtained() }}/{{ total() }}</span>
       </div>
       <div class="sh-bar thin" role="progressbar" aria-label="Coleção" [attr.aria-valuenow]="obtained()" aria-valuemin="0" [attr.aria-valuemax]="total()">

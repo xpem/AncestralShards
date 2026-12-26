@@ -1,5 +1,5 @@
 <div class="sh-page" data-ui="game-page">
-  <header class="sh-header" data-ui="game-header">
+  <header class="sh-header" data-ui="game-header" [inert]="inventoryOpen()">
     @if (store.player(); as p) {
       <span class="sh-level-badge" aria-hidden="true" data-ui="game-level-badge">{{ p.level }}</span>
       <div class="sh-level-info">
@@ -17,25 +17,27 @@
     } @else {
       <div class="sh-level">Ancestral Shards</div>
     }
+    @if (store.loaded()) {
+      <button #inventoryBtn type="button" class="sh-icon-btn" aria-label="Abrir inventário" aria-haspopup="dialog" title="Inventário" data-ui="game-inventory-btn" (click)="inventoryOpen.set(true)">
+        <app-icon name="backpack" />
+      </button>
+    }
     <button type="button" class="sh-icon-btn" aria-label="Sair" title="Sair" data-ui="game-logout-btn" (click)="auth.expireSession()">
-      <i class="bi bi-box-arrow-right"></i>
+      <app-control-icon name="logout" />
     </button>
   </header>
 
   @if (!store.loaded()) {
     <div class="sh-loading" data-ui="game-loading"><span class="spinner-border spinner-border-sm me-2"></span>Carregando...</div>
   } @else {
-    <main class="sh-main" data-ui="game-main">
+    <main class="sh-main" data-ui="game-main" [inert]="inventoryOpen()">
       @switch (store.tab()) {
         @case ('mines') {
-          <div class="sh-grid sh-top" data-ui="mines-top">
-            <app-energy-bar />
-            <app-inventory />
-          </div>
+          <app-energy-bar />
 
           @if (store.mineSlots(); as ms) {
             <p class="sh-muted mb-0" title="Minas usadas / espaços de mina" data-ui="mines-slots">
-              <i class="bi bi-minecart-loaded"></i> Minas {{ ms.used }}/{{ ms.total }}
+              <app-icon name="minecart" /> Minas {{ ms.used }}/{{ ms.total }}
             </p>
           }
 
@@ -84,12 +86,12 @@
       }
     </main>
 
-    <nav class="sh-tabs" aria-label="Seções do jogo" data-ui="game-tabs" [style.--tabs]="tabs().length">
+    <nav class="sh-tabs" aria-label="Seções do jogo" data-ui="game-tabs" [inert]="inventoryOpen()" [style.--tabs]="tabs().length">
       @for (t of tabs(); track t.id) {
         <button type="button" class="sh-tab" [class.active]="store.tab() === t.id" [attr.data-ui]="'tab-' + t.id"
                 [attr.aria-current]="store.tab() === t.id ? 'page' : null" (click)="store.tab.set(t.id)">
           <span class="sh-tab-icon">
-            <i class="bi" [class]="t.icon"></i>
+            <app-icon [name]="t.icon" />
             @if (badge(t.id); as b) {
               <span class="sh-badge" role="img" [class.dot]="b.count === 0" [attr.aria-label]="b.label" [attr.data-ui]="'tab-' + t.id + '-badge'">{{ b.count > 9 ? '9+' : b.count || '' }}</span>
             }
@@ -98,6 +100,10 @@
         </button>
       }
     </nav>
+  }
+
+  @if (inventoryOpen()) {
+    <app-inventory (closed)="closeInventory()" />
   }
 
   <app-toast />

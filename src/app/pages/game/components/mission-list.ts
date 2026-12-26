@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Mission, MissionReward, MissionType, SkillType } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
+import { Icon } from '../../../shared/icon';
 import { requirementText } from '../../../shared/deposit-info';
 import { oreLabel } from '../../../shared/ore-info';
 
@@ -19,10 +20,11 @@ const DEPOSIT_MISSIONS: MissionType[] = ['FirstAttack', 'VaultOpened', 'Extracto
 
 @Component({
   selector: 'app-mission-list',
+  imports: [Icon],
   template: `
     @if (store.missions().length > 0) {
       <section class="sh-card sh-plate" data-ui="mission-list">
-        <h2 class="sh-title"><i class="bi bi-trophy me-2"></i>Missões</h2>
+        <h2 class="sh-title"><app-icon name="trophy" class="me-2" />Missões</h2>
         @for (m of store.missions(); track m.type) {
           <article class="sh-quest" [attr.data-ui]="'mission-' + m.type" [class.done]="m.status === 'Completed'">
             <div class="sh-row">
@@ -38,17 +40,17 @@ const DEPOSIT_MISSIONS: MissionType[] = ['FirstAttack', 'VaultOpened', 'Extracto
               <div class="sh-bar-fill mission" [style.width.%]="percent(m)"></div>
             </div>
             @if (gate(m); as why) {
-              <small class="sh-short d-block" [attr.data-ui]="'mission-' + m.type + '-requirement'"><i class="bi bi-lock-fill"></i> {{ why }}</small>
+              <small class="sh-short d-block" [attr.data-ui]="'mission-' + m.type + '-requirement'"><app-icon name="lock" [size]="16" /> {{ why }}</small>
             } @else if (needsSkillPoint(m)) {
               <small class="sh-muted d-block">Suba de nível para ganhar um ponto de habilidade</small>
             }
             @if (goesToDeposits(m)) {
               <button type="button" class="sh-link d-block mb-1" [attr.data-ui]="'mission-' + m.type + '-deposits-link'" (click)="store.tab.set('deposits')">Ir aos depósitos</button>
             }
-            <small class="sh-reward"><i class="bi bi-stars"></i> Recompensa: {{ reward(m.reward) }}</small>
+            <small class="sh-reward"><app-icon name="star" [size]="16" /> Recompensa: {{ reward(m.reward) }}</small>
             @if (m.status === 'Completed') {
               <button type="button" class="sh-btn sh-btn-alt sh-btn-block" [attr.data-ui]="'mission-' + m.type + '-claim-btn'" [disabled]="store.busy()" (click)="store.claimMission(m.type)">
-                <i class="bi bi-gift"></i> Resgatar
+                <app-icon name="gift" [size]="16" /> Resgatar
               </button>
             }
           </article>

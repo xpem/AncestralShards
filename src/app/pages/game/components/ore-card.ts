@@ -6,6 +6,7 @@ import { formatPoints } from '../../../shared/deposit-info';
 import { ElementIcon } from '../../../shared/element-icon';
 import { elementLook, formatMultiplier, oreColor, oreImage, oreLabel, rewardText, stageLabel } from '../../../shared/ore-info';
 import { Tilt } from '../../../shared/tilt';
+import { Icon } from '../../../shared/icon';
 
 /** Imagens que faltam no servidor: evita pedi-las de novo a cada abertura da aba. */
 const missingImages = new Set<string>();
@@ -13,7 +14,7 @@ const missingImages = new Set<string>();
 /** Carta de um minério. Bloqueada: silhueta e a dica de onde obter. Desbloqueada: inclina com o dedo ou o mouse e abre os detalhes ao tocar. */
 @Component({
   selector: 'app-ore-card',
-  imports: [ElementIcon, Tilt],
+  imports: [ElementIcon, Icon, Tilt],
   host: { '[class.open]': 'open()' },
   template: `
     <div class="card-area" [appTilt]="!!best()">
@@ -39,7 +40,7 @@ const missingImages = new Set<string>();
               }
             </span>
             @if (hasReward() && !open()) {
-              <span class="card-gift" role="img" aria-label="Recompensa para resgatar" title="Recompensa para resgatar" [attr.data-ui]="ui() + '-gift'"><i class="bi bi-gift-fill"></i></span>
+              <span class="card-gift" role="img" aria-label="Recompensa para resgatar" title="Recompensa para resgatar" [attr.data-ui]="ui() + '-gift'"><app-icon name="gift" [size]="16" /></span>
             }
             @if (isNew()) {
               <span class="card-new" [attr.data-ui]="ui() + '-new'">Nova</span>
@@ -66,7 +67,7 @@ const missingImages = new Set<string>();
                   </tbody>
                 </table>
                 @if (advantages(); as adv) {
-                  <small class="sh-adv d-block" [attr.data-ui]="ui() + '-advantage'"><i class="bi bi-stars"></i> Vantagem contra {{ adv }}</small>
+                  <small class="sh-adv d-block" [attr.data-ui]="ui() + '-advantage'"><app-icon name="star" [size]="16" /> Vantagem contra {{ adv }}</small>
                 }
               }
               <ul class="card-rewards" [attr.data-ui]="ui() + '-rewards'">
@@ -76,12 +77,12 @@ const missingImages = new Set<string>();
                     @if (canClaim(s)) {
                       <button type="button" class="sh-btn sh-btn-alt" [disabled]="store.busy()" [attr.aria-label]="'Resgatar recompensa: ' + stage(s.stage)"
                               [attr.data-ui]="ui() + '-claim-' + s.stage + '-btn'" (click)="store.claimCard(entry().oreType, s.stage)">
-                        <i class="bi bi-gift"></i> Resgatar
+                        <app-icon name="gift" [size]="16" /> Resgatar
                       </button>
                     } @else if (s.claimed) {
                       <span class="sh-tag">Resgatada</span>
                     } @else {
-                      <i class="bi bi-lock-fill" role="img" aria-label="Falta obter"></i>
+                      <span role="img" aria-label="Falta obter"><app-icon name="lock" [size]="16" /></span>
                     }
                   </li>
                 }
