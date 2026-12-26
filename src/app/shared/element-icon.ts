@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { ControlIcon } from './icon';
 import { ElementLook } from './ore-info';
 
 /**
@@ -7,18 +8,19 @@ import { ElementLook } from './ore-info';
  */
 @Component({
   selector: 'app-element-icon',
+  imports: [ControlIcon],
   host: { 'aria-hidden': 'true', '[style.color]': 'look().color', '[style.--size.px]': 'size()' },
   template: `
     @if (look().image; as image) {
       <span class="symbol" [style.mask-image]="'url(' + image + ')'"></span>
     } @else {
-      <i class="bi bi-question-circle"></i>
+      <app-control-icon name="question" [size]="size()" />
     }
   `,
   styles: `
     :host { display: inline-block; vertical-align: -.2em; line-height: 1; font-size: var(--size); }
     .symbol { display: block; width: var(--size); height: var(--size); background: currentColor; mask-size: 100% 100%; mask-repeat: no-repeat; }
-    .bi { display: block; }
+    app-control-icon { display: block; }
   `,
 })
 export class ElementIcon {

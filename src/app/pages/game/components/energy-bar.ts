@@ -1,16 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
 import { GameStore } from '../../../services/game.store';
+import { Icon } from '../../../shared/icon';
 import { energyCaption } from '../../../shared/energy';
 import { PotionUse } from './potion-use';
 
 @Component({
   selector: 'app-energy-bar',
-  imports: [PotionUse],
+  imports: [Icon, PotionUse],
   template: `
     @if (player(); as p) {
       <section class="sh-card" data-ui="energy-bar">
         <div class="sh-row">
-          <h2 class="sh-title mb-0"><i class="bi bi-lightning-charge energy-icon me-1"></i>Energia</h2>
+          <h2 class="sh-title mb-0"><app-icon name="bolt" class="me-1" />Energia</h2>
           <strong class="sh-count" data-ui="energy-count">{{ store.availableEnergy() }}/{{ p.maxEnergy }}</strong>
         </div>
         <div class="sh-bar" role="progressbar" [attr.aria-valuenow]="store.availableEnergy()" aria-valuemin="0" [attr.aria-valuemax]="p.maxEnergy">

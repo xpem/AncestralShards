@@ -7,6 +7,28 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
 const ORES = {
+  // Moeda: sem carta, só ícone
+  Quartz: {
+    colors: ['#3a3450', '#625a80', '#9088b0', '#bcb4d6', '#d9d4e8', '#eeebf7', '#ffffff'],
+    rock: { a: '#645a7a', b: '#857a9c', c: '#a89cc0' },
+    art: `
+.......00.......
+......0650......
+.....066430.....
+.....065430.....
+000..065430..000
+0550.065430.0430
+0654065430054320
+.06540654304320.
+..065406543320..
+...0654543320...
+..005544333200..
+.0ccbbbbbbbbaa0.
+.0cbbbbbbbaaaa0.
+..0bbaabbaaaa0..
+...0000000000...
+................`,
+  },
   Ruby: {
     colors: ['#5c0a24', '#96102f', '#c71f3c', '#ee3f55', '#ff6b74', '#ff9c98', '#ffe0d6'],
     art: `

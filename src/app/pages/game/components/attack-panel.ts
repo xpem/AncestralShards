@@ -1,11 +1,13 @@
 import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { AttackRequest, AttackResult, CraftedStage, Deposit, GemStack, GemType, OreType } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
+import { ControlIcon, Icon } from '../../../shared/icon';
+import { OreIcon } from '../../../shared/ore-icon';
 import { describeError, messageForCode } from '../../../services/shards-errors';
 import { absorbPerUnit, bestCombination, counterPoints, missingDamage, stageCosts, unitsNeeded } from '../../../shared/attack-math';
 import { depositStatusLabel, formatPoints, tierLabel } from '../../../shared/deposit-info';
 import { ElementIcon } from '../../../shared/element-icon';
-import { ElementLook, elementLook, formatMultiplier, oreColor, oreLabel, stageLabel } from '../../../shared/ore-info';
+import { ElementLook, elementLook, formatMultiplier, oreLabel, stageLabel } from '../../../shared/ore-info';
 
 /** Espera depois da última mudança antes de pedir a prévia (cada prévia conta no limite de requisições). */
 const PREVIEW_DEBOUNCE_MS = 600;
@@ -40,18 +42,18 @@ interface Goal { total: number; covered: number; missing: number; }
 /** Tela de ataque a um depósito: escolha de gemas, prévia ao vivo (a fonte da verdade) e confirmação. */
 @Component({
   selector: 'app-attack-panel',
-  imports: [ElementIcon],
+  imports: [ControlIcon, ElementIcon, Icon, OreIcon],
   template: `
     <section class="sh-card sh-plate" [attr.data-ui]="'attack-panel-' + deposit().id">
       <div class="sh-row">
-        <h2 class="sh-title mb-0"><i class="bi bi-lightning-charge me-1"></i>Atacar depósito</h2>
+        <h2 class="sh-title mb-0"><app-icon name="sword" class="me-2" />Atacar depósito</h2>
         <button type="button" class="sh-icon-btn" aria-label="Voltar" title="Voltar" [attr.data-ui]="'attack-panel-' + deposit().id + '-close-btn'" (click)="closed.emit()">
-          <i class="bi bi-x-lg"></i>
+          <app-control-icon name="close" />
         </button>
       </div>
 
       <p class="sh-muted mt-2 mb-1" [attr.data-ui]="'attack-panel-' + deposit().id + '-summary'">
-        <span class="sh-gem" [style.background]="color(deposit().oreType)"></span>
+        <app-ore-icon [ore]="deposit().oreType" />
         {{ label(deposit().oreType) }} · <app-element-icon [look]="depositLook()" />
         {{ depositLook().label }} · {{ tier() }} · {{ status() }} · defesa {{ deposit().defenseCurrent }}/{{ deposit().defenseMax }}
       </p>
@@ -61,7 +63,7 @@ interface Goal { total: number; covered: number; missing: number; }
       </small>
 
       <button type="button" class="sh-btn-ghost mt-2" [attr.data-ui]="'attack-panel-' + deposit().id + '-best-btn'" [disabled]="rows('attack').length === 0 || store.busy()" (click)="pickBest()">
-        <i class="bi bi-magic"></i> Melhor combinação
+        <app-icon name="wand" [size]="16" /> Melhor combinação
       </button>
       <small class="sh-muted d-block mt-1">Escolhe o ataque e a defesa que gastam menos quartzo em lapidação. Você pode ajustar depois.</small>
 
@@ -88,7 +90,7 @@ interface Goal { total: number; covered: number; missing: number; }
               <span class="sh-tag">
                 {{ i + 1 }}º {{ label(p.ore) }} {{ stageName(p.stage).toLowerCase() }}
                 @if (i > 0) {
-                  <button type="button" class="sh-order-btn" aria-label="Usar antes" title="Usar antes" [attr.data-ui]="'attack-' + side.id + '-order-' + p.ore + '-' + p.stage + '-up-btn'" (click)="moveUp(side.id, p.ore, p.stage)"><i class="bi bi-arrow-left"></i></button>
+                  <button type="button" class="sh-order-btn" aria-label="Usar antes" title="Usar antes" [attr.data-ui]="'attack-' + side.id + '-order-' + p.ore + '-' + p.stage + '-up-btn'" (click)="moveUp(side.id, p.ore, p.stage)"><app-control-icon name="left" /></button>
                 }
               </span>
             }
@@ -103,7 +105,7 @@ interface Goal { total: number; covered: number; missing: number; }
           <div class="sh-gemrow" [class.picked]="r.picked > 0" [attr.data-ui]="'attack-' + side.id + '-row-' + r.ore + '-' + r.stage">
             <div class="sh-row">
               <span class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="sh-gem" [style.background]="color(r.ore)"></span>
+                <app-ore-icon [ore]="r.ore" />
                 <strong>{{ label(r.ore) }}</strong>
                 <span class="sh-muted">{{ stageName(r.stage) }} ({{ r.owned }})</span>
                 @if (r.order !== null) {
@@ -176,7 +178,7 @@ interface Goal { total: number; covered: number; missing: number; }
       </div>
 
       <button type="button" class="sh-btn sh-btn-block" [attr.data-ui]="'attack-panel-' + deposit().id + '-confirm-btn'" [disabled]="!canConfirm()" (click)="confirm()">
-        <i class="bi bi-lightning-charge"></i> Atacar
+        <app-icon name="sword" [size]="16" /> Atacar
       </button>
     </section>
   `,
@@ -192,7 +194,6 @@ export class AttackPanel {
     { id: 'attack', title: 'Atacantes' },
     { id: 'defend', title: 'Defensoras' },
   ];
-  protected color = oreColor;
   protected label = oreLabel;
   protected stageName = stageLabel;
   protected mult = formatMultiplier;

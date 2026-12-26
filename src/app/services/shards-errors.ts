@@ -45,7 +45,7 @@ const MESSAGES: Record<ShardsErrorCode, string> = {
   InvalidPotion: 'Poção inválida.',
   PotionLocked: 'Libere esta poção com a habilidade Alquimia.',
   PotionNotOwned: 'Você não tem esta poção.',
-  PotionDailyLimit: 'Você já usou a poção de hoje.',
+  PotionDailyLimit: 'Você já usou todas as poções de hoje.',
   EnergyFull: 'A energia já está cheia.',
   InvalidCard: 'Carta inválida.',
   CardNotObtained: 'Você ainda não obteve esta carta.',

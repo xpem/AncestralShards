@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { OreAmount } from '../../../models/shards.model';
 import { GameStore, formatOres } from '../../../services/game.store';
+import { Icon } from '../../../shared/icon';
 import { requirementText } from '../../../shared/deposit-info';
 import { formatDuration } from '../../../shared/format';
 import { ElementIcon } from '../../../shared/element-icon';
@@ -15,7 +16,7 @@ const LIST = new Intl.ListFormat('pt-BR');
 /** Aba de depósitos: barra de exploração, ofertas da semana, depósitos em andamento e a tela de ataque. */
 @Component({
   selector: 'app-deposits-panel',
-  imports: [AttackPanel, AttackResultView, DepositCard, ElementIcon, ExploreBar],
+  imports: [AttackPanel, AttackResultView, DepositCard, ElementIcon, ExploreBar, Icon],
   template: `
     @if (store.attackResult(); as res) {
       <app-attack-result [result]="res" (closed)="closeResult(res.broken)" />
@@ -28,9 +29,9 @@ const LIST = new Intl.ListFormat('pt-BR');
 
         <section class="sh-card sh-plate" data-ui="deposits-panel" style="margin-top: 10px" >
           <div class="sh-row">
-            <h2 class="sh-title mb-0"><i class="bi bi-box-seam me-2"></i>Depósitos</h2>
+            <h2 class="sh-title mb-0"><app-icon name="chest" class="me-2" />Depósitos</h2>
             <span class="sh-muted" title="Tempo até as ofertas mudarem" data-ui="deposits-countdown">
-              <i class="bi bi-hourglass-split"></i> {{ countdown() }}
+              <app-icon name="hourglass" [size]="16" /> {{ countdown() }}
             </span>
           </div>
           <p class="sh-muted mt-2 mb-1" data-ui="deposits-open">Abertos {{ d.openCount }}/{{ d.maxOpen }}</p>

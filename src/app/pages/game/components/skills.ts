@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Skill } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
+import { ControlIcon, Icon } from '../../../shared/icon';
 import { formatPoints, requirementText } from '../../../shared/deposit-info';
 
 /** Só apresentação; os níveis, o máximo e os pré-requisitos vêm da API. */
@@ -18,11 +19,12 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
 
 @Component({
   selector: 'app-skills',
+  imports: [ControlIcon, Icon],
   template: `
     @if (store.skills().length > 0) {
       <section class="sh-card sh-plate" id="habilidades" data-ui="skills">
         <div class="sh-row mb-2">
-          <h2 class="sh-title mb-0"><i class="bi bi-lightbulb me-2"></i>Habilidades</h2>
+          <h2 class="sh-title mb-0"><app-icon name="bulb" class="me-2" />Habilidades</h2>
           <span class="sh-tag sh-tag-points" data-ui="skills-points">{{ points() }} {{ points() === 1 ? 'ponto' : 'pontos' }}</span>
         </div>
         @for (sk of store.skills(); track sk.type) {
@@ -32,7 +34,7 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
                 {{ info[sk.type]?.label ?? sk.type }}
                 <span class="sh-skill-level">{{ sk.level }}/{{ sk.maxLevel }}</span>
                 @if (locked(sk)) {
-                  <i class="bi bi-lock-fill ms-1" title="Bloqueada" [attr.data-ui]="'skill-' + sk.type + '-lock'"></i>
+                  <span class="ms-1" title="Bloqueada" [attr.data-ui]="'skill-' + sk.type + '-lock'"><app-icon name="lock" [size]="16" /></span>
                 }
               </div>
               <div class="sh-segs" aria-hidden="true">
@@ -53,7 +55,7 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
             <button type="button" class="sh-btn sh-btn-square" [attr.aria-label]="locked(sk) ? 'Habilidade bloqueada' : 'Evoluir habilidade'"
                     [attr.data-ui]="'skill-' + sk.type + '-upgrade-btn'" [disabled]="points() < 1 || sk.level >= sk.maxLevel || locked(sk) || store.busy()"
                     (click)="store.distributeSkill(sk.type)">
-              <i class="bi" [class]="locked(sk) ? 'bi-lock-fill' : 'bi-plus-lg'"></i>
+              @if (locked(sk)) { <app-icon name="lock" [size]="16" /> } @else { <app-control-icon name="plus" /> }
             </button>
           </article>
         }

@@ -114,7 +114,7 @@ As cores são as de `src/app/shared/ore-info.ts`; mantenha as duas iguais.
 | `Aragonite` | aragonite | star-shaped cluster of prisms | `#f0bb80` | prisms radiating from the center |
 | `Quartz` (opcional) | quartz | cluster of tall pointed prisms | `#d9d4e8` | milky translucent base |
 
-O quartzo é moeda e não tem carta. A linha dele só serve para um ícone de inventário no mesmo estilo.
+O quartzo é moeda e não tem carta. O desenho retrô dele (`public/ores/Quartz.png`) só aparece como ícone, em `<app-ore-icon>`.
 
 O detalhe é do próprio cristal, não do elemento. Os elementos são chacras e têm símbolos próprios, gerados por `docs/arte/chacras/gerar.mjs`.
 

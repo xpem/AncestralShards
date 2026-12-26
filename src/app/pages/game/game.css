@@ -40,7 +40,10 @@
 }
 .sh-tab:focus-visible { outline: 2px solid var(--gold-2); outline-offset: -2px; }
 .sh-tab-icon { position: relative; display: grid; place-items: center; width: 44px; height: 30px; border-radius: 999px; }
-.sh-tab i { font-size: 1.5rem; line-height: 1; }
+/* O ícone é colorido: a aba inativa se mostra apagada, não em outra cor */
+.sh-tab app-icon { opacity: .6; filter: saturate(.55); }
+.sh-tab:hover app-icon { opacity: .85; }
+.sh-tab.active app-icon { opacity: 1; filter: none; }
 .sh-tab.active { color: var(--gold-2); font-weight: 600; }
 .sh-tab.active .sh-tab-icon { background: rgba(245, 185, 66, .18); box-shadow: 0 0 12px rgba(245, 185, 66, .25); }
 .sh-badge {
@@ -65,7 +68,6 @@
     flex-direction: row; gap: .5rem; min-height: 44px; padding: 0 1.1rem; border-radius: .6rem; font-size: .9rem;
     border: 1px solid var(--line-2);
   }
-  .sh-tab i { font-size: 1.2rem; }
   /* Texto ao lado do ícone: a pendência vai para o canto da aba, para não cobrir a primeira letra */
   .sh-tab-icon { position: static; width: 30px; }
   .sh-tab .sh-badge { top: -7px; left: auto; right: -5px; }

@@ -4,10 +4,11 @@ import { formatDuration } from '../../../shared/format';
 import { MINE_NAME_MAX, mineLabel, normalizeMineName } from '../../../shared/mine-name';
 import { oreColor, oreLabel } from '../../../shared/ore-info';
 import { ProductionPanel } from './production-panel';
+import { ControlIcon, Icon } from '../../../shared/icon';
 
 @Component({
   selector: 'app-mine-card',
-  imports: [ProductionPanel],
+  imports: [ControlIcon, Icon, ProductionPanel],
   template: `
     <section class="sh-card mine-card" [style.--ore]="oreColor()" [attr.data-ui]="'mine-card-' + mine().mineNumber">
       <div class="sh-row">
@@ -21,12 +22,12 @@ import { ProductionPanel } from './production-panel';
           @if (canRename() && !renaming()) {
             <button type="button" class="mine-rename-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-rename-btn'"
                     [attr.aria-label]="'Renomear ' + label()" title="Renomear" (click)="renaming.set(true)">
-              <i class="bi bi-pencil"></i>
+              <app-control-icon name="edit" />
             </button>
           }
         </div>
         <button type="button" class="sh-tag sh-tag-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-production-btn'" [attr.aria-expanded]="showProduction()" (click)="showProduction.set(!showProduction())">
-          {{ production() }} <i class="bi" [class.bi-chevron-down]="!showProduction()" [class.bi-chevron-up]="showProduction()"></i>
+          {{ production() }} <app-control-icon [name]="showProduction() ? 'up' : 'down'" />
         </button>
       </div>
 
@@ -36,7 +37,7 @@ import { ProductionPanel } from './production-panel';
                  autocomplete="off" enterkeyhint="done" [maxLength]="nameMax" [value]="mine().name ?? ''" [placeholder]="'Mina ' + mine().mineNumber" />
           <button type="submit" class="sh-btn sh-btn-sm" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-rename-save-btn'" [disabled]="store.busy()">Salvar</button>
           <button type="button" class="sh-icon-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-rename-cancel-btn'" aria-label="Cancelar" title="Cancelar" (click)="renaming.set(false)">
-            <i class="bi bi-x-lg"></i>
+            <app-control-icon name="close" />
           </button>
           <small class="sh-muted">Até {{ nameMax }} caracteres. Deixe vazio para voltar a "Mina {{ mine().mineNumber }}".</small>
         </form>
@@ -62,7 +63,7 @@ import { ProductionPanel } from './production-panel';
             @if (up.next) {
               <button type="button" class="sh-btn-ghost" [class.ready]="canUpgrade()" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-upgrade-btn'" [disabled]="!canUpgrade() || store.busy()"
                       (click)="store.upgradeCart(mine().mineNumber)">
-                <i class="bi bi-arrow-up-circle"></i> Ampliar
+                <app-control-icon name="upgrade" /> Ampliar
               </button>
             } @else {
               <span class="sh-tag ok">nível máximo</span>
@@ -86,13 +87,13 @@ import { ProductionPanel } from './production-panel';
 
       <div class="sh-actions" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-actions'">
         <button type="button" class="sh-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-mine-btn'" [disabled]="!canMine()" (click)="store.mine(mine().mineNumber)">
-          <i class="bi bi-hammer"></i> Minerar
+          <app-icon name="pickaxe" [size]="16" /> Minerar
         </button>
         <button type="button" class="sh-btn sh-btn-x10" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-mine-x10-btn'" [disabled]="!canMine()" (click)="store.mine(mine().mineNumber, 10)">
           ×10
         </button>
         <button type="button" class="sh-btn sh-btn-alt" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-collect-btn'" [disabled]="cart() < 1 || store.busy()" (click)="store.collectCart(mine().mineNumber)">
-          <i class="bi bi-box-seam"></i> Coletar
+          <app-icon name="minecart" [size]="16" /> Coletar
         </button>
       </div>
     </section>

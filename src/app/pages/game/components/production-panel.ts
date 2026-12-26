@@ -1,10 +1,13 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Drop, OreAmount, OreType, ProductionOption } from '../../../models/shards.model';
 import { GameStore, MineView } from '../../../services/game.store';
-import { oreColor, oreLabel } from '../../../shared/ore-info';
+import { oreLabel } from '../../../shared/ore-info';
+import { ControlIcon } from '../../../shared/icon';
+import { OreIcon } from '../../../shared/ore-icon';
 
 @Component({
   selector: 'app-production-panel',
+  imports: [ControlIcon, OreIcon],
   template: `
     <div class="sh-prod" [attr.data-ui]="'production-panel-' + mine().mineNumber">
       <p class="sh-muted mb-2">
@@ -15,7 +18,7 @@ import { oreColor, oreLabel } from '../../../shared/ore-info';
         <button type="button" class="sh-prod-opt" [attr.data-ui]="'production-panel-' + mine().mineNumber + '-opt-' + opt.focus" [class.current]="isCurrent(opt)" [class.selected]="selected() === opt.focus"
                 [disabled]="isCurrent(opt) || store.busy()" (click)="selected.set(opt.focus)">
           <span class="sh-row">
-            <span><span class="sh-dot" [style.background]="color(opt.focus)"></span> <strong>{{ label(opt.focus) }}</strong></span>
+            <span><app-ore-icon [ore]="opt.focus" class="me-1" /> <strong>{{ label(opt.focus) }}</strong></span>
             @if (isCurrent(opt)) {
               <span class="sh-tag ok">Atual</span>
             } @else {
@@ -29,11 +32,11 @@ import { oreColor, oreLabel } from '../../../shared/ore-info';
       @if (selectedOption(); as opt) {
         @if (quartzLoss(opt); as loss) {
           <small class="sh-short d-block mb-2" [attr.data-ui]="'production-panel-' + mine().mineNumber + '-quartz-warning'">
-            <i class="bi bi-exclamation-triangle"></i> Esta mina vai render menos quartzo: {{ loss.to }}% em vez de {{ loss.from }}%.
+            <app-control-icon name="warning" /> Esta mina vai render menos quartzo: {{ loss.to }}% em vez de {{ loss.from }}%.
           </small>
         }
         <button type="button" class="sh-btn sh-btn-block" [attr.data-ui]="'production-panel-' + mine().mineNumber + '-confirm-btn'" [disabled]="!canTry(opt) || store.busy()" (click)="confirm(opt)">
-          <i class="bi bi-arrow-repeat"></i> Trocar para {{ label(opt.focus) }} ({{ cost(opt.switchCost) }})
+          <app-control-icon name="swap" /> Trocar para {{ label(opt.focus) }} ({{ cost(opt.switchCost) }})
         </button>
         @if (!canTry(opt)) {
           <small class="sh-short">Recursos insuficientes.</small>
@@ -44,7 +47,6 @@ import { oreColor, oreLabel } from '../../../shared/ore-info';
 })
 export class ProductionPanel {
   protected store = inject(GameStore);
-  protected color = oreColor;
   protected label = oreLabel;
 
   readonly mine = input.required<MineView>();

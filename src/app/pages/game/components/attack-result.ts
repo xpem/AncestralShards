@@ -4,7 +4,9 @@ import { GameStore } from '../../../services/game.store';
 import { splitDamage } from '../../../shared/attack-math';
 import { formatPoints } from '../../../shared/deposit-info';
 import { ElementIcon } from '../../../shared/element-icon';
-import { elementLook, formatMultiplier, oreColor, oreLabel, stageLabel } from '../../../shared/ore-info';
+import { elementLook, formatMultiplier, oreLabel, stageLabel } from '../../../shared/ore-info';
+import { ControlIcon, Icon } from '../../../shared/icon';
+import { OreIcon } from '../../../shared/ore-icon';
 
 /** Ritmo da animação (ms). Os golpes dividem um tempo máximo, para muitas pilhas não alongarem a cena. */
 const HIT_MS = 900;
@@ -16,7 +18,7 @@ const TICK_MS = 40;
 /** Resultado de um ataque: os golpes baixam a defesa, o depósito contra-ataca e o resumo mostra os números do servidor. */
 @Component({
   selector: 'app-attack-result',
-  imports: [ElementIcon],
+  imports: [ControlIcon, ElementIcon, Icon, OreIcon],
   host: { '(document:keydown.escape)': 'next()' },
   template: `
     <div class="backdrop" (click)="next()">
@@ -39,7 +41,7 @@ const TICK_MS = 40;
         <ul class="hits" data-ui="attack-result-hits">
           @for (h of hits(); track h.index) {
             <li [class.shown]="h.index < landed()">
-              <span><span class="sh-gem me-2 d-inline-block" [style.background]="color(h.stack.oreType)"></span>{{ name(h.stack) }}
+              <span><app-ore-icon [ore]="h.stack.oreType" class="me-2" />{{ name(h.stack) }}
                 @if (h.multiplier !== 1) { <small [class]="h.multiplier > 1 ? 'sh-adv' : 'sh-short'">{{ mult(h.multiplier) }}</small> }
               </span>
               <strong>−{{ points(h.damage) }}</strong>
@@ -48,10 +50,10 @@ const TICK_MS = 40;
         </ul>
 
         <div class="counter" [class.shown]="counterOn()" data-ui="attack-result-counter">
-          <div class="sh-row"><span><i class="bi bi-reply-fill me-1"></i>Contra-ataque</span><strong class="sh-short">{{ points(result().counterAttack) }}</strong></div>
-          <div class="sh-row"><span class="sh-muted"><i class="bi bi-shield-fill me-1"></i>Absorvido{{ defenders() }}</span><strong class="sh-adv">{{ points(result().absorbed) }}</strong></div>
+          <div class="sh-row"><span><app-control-icon name="reply" class="me-1" />Contra-ataque</span><strong class="sh-short">{{ points(result().counterAttack) }}</strong></div>
+          <div class="sh-row"><span class="sh-muted"><app-icon name="shield" [size]="16" class="me-1" />Absorvido{{ defenders() }}</span><strong class="sh-adv">{{ points(result().absorbed) }}</strong></div>
           <div class="sh-row">
-            <span class="sh-muted"><i class="bi bi-compass me-1"></i>Exploração</span>
+            <span class="sh-muted"><app-icon name="compass" [size]="16" class="me-1" />Exploração</span>
             <strong data-ui="attack-result-energy">
               @if (result().energyCost > 0) { <span class="sh-short">−{{ result().energyCost }}</span> · }
               {{ energy() }}/{{ maxEnergy() }}
@@ -98,7 +100,6 @@ export class AttackResultView {
   private readonly elapsed = signal(0);
   private timer: ReturnType<typeof setInterval> | null = null;
 
-  protected color = oreColor;
   protected mult = formatMultiplier;
   protected points = formatPoints;
 
