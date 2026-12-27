@@ -11,7 +11,7 @@ const shape = (inside) =>
   Array.from({ length: 16 }, (_, y) => Array.from({ length: 8 }, (_, x) => (inside(x - 7.5, y - 7.5) ? '#' : '.')).join('')).join('\n');
 
 const CHAKRAS = [
-  { id: 'raiz', name: 'Raiz', element: 'Root', chakra: 'Básico', stone: 'Rubi, Jaspe', color: '#ff4f5e', art: `
+  { id: 'raiz', name: 'Raiz', element: 'Root', chakra: 'Básico', stone: 'Rubi, Jaspe, Ágata', color: '#ff4f5e', art: `
 .......#
 ......##
 .....###
@@ -28,7 +28,7 @@ const CHAKRAS = [
 .....###
 ......##
 .......#` },
-  { id: 'fluxo', name: 'Fluxo', element: 'Flow', chakra: 'Sacral', stone: 'Aragonita', color: '#ff8f3f', art: `
+  { id: 'fluxo', name: 'Fluxo', element: 'Flow', chakra: 'Sacral', stone: 'Aragonita, Citrino', color: '#ff8f3f', art: `
 ........
 .......#
 ......##
@@ -72,7 +72,7 @@ const CHAKRAS = [
         return Math.hypot(x - 5.2 * Math.cos(a), y - 5.2 * Math.sin(a)) < 2.5;
       });
     }) },
-  { id: 'voz', name: 'Voz', chakra: 'Laríngeo', stone: '', color: '#5fd0ff',
+  { id: 'voz', name: 'Voz', element: 'Voice', chakra: 'Laríngeo', stone: 'Turquesa', color: '#5fd0ff',
     art: shape((x, y) => {
       const r = Math.hypot(x, y);
       return r < 3 || (r > 5.7 && r < 8 && Math.abs(x) > 2);

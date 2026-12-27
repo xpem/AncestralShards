@@ -12,6 +12,9 @@ export const ORE_INFO: Record<OreType, OreLook> = {
   Orpiment: { label: 'Ouropigmento', color: '#ffc636' },
   Jasper: { label: 'Jaspe', color: '#b8452e' },
   Aragonite: { label: 'Aragonita', color: '#f0bb80' },
+  Turquoise: { label: 'Turquesa', color: '#2fbfbd' },
+  Agate: { label: 'Ágata', color: '#d97a55' },
+  Citrine: { label: 'Citrino', color: '#f2ad1f' },
 };
 
 const FALLBACK_ORE: OreLook = { label: '', color: '#a8977d' };
@@ -38,6 +41,7 @@ const ELEMENT_INFO: Record<Element, ElementLook> = {
   Flow: { label: 'Fluxo', image: 'chakras/Flow.svg', color: '#ff8f3f' },
   Sun: { label: 'Sol', image: 'chakras/Sun.svg', color: '#ffd84a' },
   Heart: { label: 'Coração', image: 'chakras/Heart.svg', color: '#3fd08a' },
+  Voice: { label: 'Voz', image: 'chakras/Voice.svg', color: '#5fd0ff' },
   Vision: { label: 'Visão', image: 'chakras/Vision.svg', color: '#6f7bff' },
   Crown: { label: 'Coroa', image: 'chakras/Crown.svg', color: '#cf7dff' },
 };

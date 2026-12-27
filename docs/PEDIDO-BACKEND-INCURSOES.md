@@ -304,7 +304,7 @@ As etapas 1 e 2 são publicadas juntas: só com a 1, o jogador gastaria pontos s
 
 ## 14. Fora desta versão
 
-- **Minérios exclusivos de cada função** (alguns só de depósitos, outros só de incursões). Fica para depois desta primeira parte. Falta minério para o chacra laríngeo, o que o torna um bom primeiro candidato.
+- **Minérios exclusivos de cada função** (alguns só de depósitos, outros só de incursões). Fica para depois desta primeira parte. Falta minério para o chacra laríngeo, o que o torna um bom primeiro candidato. **Feito em 27/12/2026:** turquesa (Voz), ágata e citrino, um por rota (`PLANO.md`, seção 35).
 - **XP, níveis e habilidades próprias do golem.** Segunda versão, usando o histórico de `ChambersCleared`.
 - Vários golens e eventos aleatórios.
 - Troca de rota paga.
