@@ -6,6 +6,7 @@ import { Collection } from './components/collection';
 import { DailyPanel } from './components/daily-panel';
 import { DepositsPanel } from './components/deposits-panel';
 import { EnergyBar } from './components/energy-bar';
+import { IncursionsPanel } from './components/incursions-panel';
 import { NextMine } from './components/next-mine';
 import { Skills } from './components/skills';
 import { Inventory } from './components/inventory';
@@ -16,7 +17,7 @@ import { Toast } from './components/toast';
 
 @Component({
   selector: 'app-game',
-  imports: [Collection, ControlIcon, DailyPanel, DepositsPanel, EnergyBar, Icon, Inventory, MineCard, MissionList, NextMine, Skills, Toast, Workshop],
+  imports: [Collection, ControlIcon, DailyPanel, DepositsPanel, EnergyBar, Icon, IncursionsPanel, Inventory, MineCard, MissionList, NextMine, Skills, Toast, Workshop],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })
@@ -30,6 +31,7 @@ export class Game implements OnInit, OnDestroy {
   protected readonly tabs = computed<{ id: GameTab; label: string; icon: IconName }[]>(() => [
     { id: 'mines', label: 'Minas', icon: 'minecart' },
     ...(this.store.deposits() ? [{ id: 'deposits' as const, label: 'Depósitos', icon: 'chest' as const }] : []),
+    ...(this.store.incursions() ? [{ id: 'incursions' as const, label: 'Incursões', icon: 'golem' as const }] : []),
     { id: 'workshop', label: 'Oficina', icon: 'hammer' },
     { id: 'skills', label: 'Habilidades', icon: 'bulb' },
     { id: 'progress', label: 'Progresso', icon: 'trophy' },
@@ -42,6 +44,7 @@ export class Game implements OnInit, OnDestroy {
     if (tab === 'progress' && s.progressBadge() > 0) return { count: s.progressBadge(), label: `${s.progressBadge()} ${s.progressBadge() === 1 ? 'pendente' : 'pendentes'}` };
     if (tab === 'progress' && s.newCards().size > 0) return { count: 0, label: 'Carta nova' };
     if (tab === 'deposits' && s.depositsBadge() > 0) return { count: s.depositsBadge(), label: `${s.depositsBadge()} ${s.depositsBadge() === 1 ? 'pronto' : 'prontos'} para extrair` };
+    if (tab === 'incursions' && s.incursionsBadge() > 0) return { count: s.incursionsBadge(), label: 'O golem voltou: colete' };
     return null;
   }
 

@@ -4,7 +4,7 @@ import { Component, input } from '@angular/core';
 export type IconName =
   | 'minecart' | 'chest' | 'daily-chest' | 'hammer' | 'bulb' | 'trophy' | 'bolt' | 'compass' | 'backpack'
   | 'calendar' | 'cards' | 'sword' | 'gem' | 'lock' | 'potion' | 'potion-explore' | 'potion-ancestral'
-  | 'pickaxe' | 'gift' | 'star' | 'shield' | 'hourglass' | 'wand';
+  | 'pickaxe' | 'gift' | 'star' | 'shield' | 'hourglass' | 'wand' | 'golem';
 
 /** Controles de `public/icons/controls`: uma cor só, a do texto. */
 export type ControlName =

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AttackRequest, AttackResult, BrewRequest, BrewResult, PotionType, UsePotionResult, ClaimMissionResult, CollectCartResult, CollectionClaimResult, CollectionEntry, ItemStage, MineDepositRequest, MineDepositResult, RotateDepositResult, CraftRequest, DailyClaimResult, DailyMissionType, CraftResult, InventoryRes, DistributeSkillRequest, DistributeSkillResult, MineRequest, MineResult,
+  CollectIncursionResult, RecallIncursionResult, SendIncursionRequest, SendIncursionResult, SuggestIncursionResult,
   MissionType, OreType, RenameMineRequest, RenameMineResult, SetProductionRequest, SetProductionResult, ShardsState, SkillType, UnlockMineResult, UpgradeCartResult,
 } from '../models/shards.model';
 
@@ -97,5 +98,22 @@ export class ShardsApi {
   mineDeposit(id: number, times?: number): Observable<MineDepositResult> {
     const body: MineDepositRequest | null = times === undefined ? null : { times };
     return this.http.post<MineDepositResult>(`${this.base}/deposits/${id}/mine`, body);
+  }
+
+  /** Com `preview: true` nada é gravado e a resposta descreve o que aconteceria. */
+  sendIncursion(id: number, body: SendIncursionRequest): Observable<SendIncursionResult> {
+    return this.http.post<SendIncursionResult>(`${this.base}/incursions/${id}/send`, body);
+  }
+
+  suggestIncursion(id: number): Observable<SuggestIncursionResult> {
+    return this.http.post<SuggestIncursionResult>(`${this.base}/incursions/${id}/suggest`, null);
+  }
+
+  recallIncursion(id: number): Observable<RecallIncursionResult> {
+    return this.http.post<RecallIncursionResult>(`${this.base}/incursions/${id}/recall`, null);
+  }
+
+  collectIncursion(id: number): Observable<CollectIncursionResult> {
+    return this.http.post<CollectIncursionResult>(`${this.base}/incursions/${id}/collect`, null);
   }
 }

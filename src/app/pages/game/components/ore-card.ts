@@ -8,6 +8,8 @@ import { elementLook, formatMultiplier, oreColor, oreImage, oreLabel, rewardText
 import { Tilt } from '../../../shared/tilt';
 import { Icon } from '../../../shared/icon';
 
+const LIST = new Intl.ListFormat('pt-BR');
+
 /** Imagens que faltam no servidor: evita pedi-las de novo a cada abertura da aba. */
 const missingImages = new Set<string>();
 
@@ -223,13 +225,15 @@ export class OreCard {
       .join(', ');
   });
 
-  /** Onde obter: minas, se dá para focar a produção nele; depósitos, se ele tem raridade. */
+  /** Onde obter: minas, se dá para focar a produção nele; depósitos, se ele tem raridade; incursões, se sai em alguma rota. */
   protected sources = computed(() => {
     const ore = this.entry().oreType;
     const rarity = this.info()?.rarity;
     const from: string[] = [];
     if (this.store.productions().some((p) => p.focus === ore)) from.push('nas minas');
     if (rarity) from.push(`em depósitos de raridade ${rarity}`);
-    return from.length ? `Encontrado ${from.join(' e ')}.` : 'Origem desconhecida.';
+    const route = this.info()?.incursionRoute;
+    if (route) from.push(`em incursões a partir da rota ${route}`);
+    return from.length ? `Encontrado ${LIST.format(from)}.` : 'Origem desconhecida.';
   });
 }

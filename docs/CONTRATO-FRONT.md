@@ -401,3 +401,16 @@ export interface CollectionClaimResult { rewards: MissionReward; levelUp: boolea
 
 - `potions.energyUsesLeft` e `potions.exploreUsesLeft` vão até **3** (era 1). O front lê da API e mostra quantos restam.
 - `PotionDailyLimit`: "Você já usou todas as poções de hoje."
+
+## 21. Atualização — incursões do golem
+
+Regras completas: `docs/PEDIDO-BACKEND-INCURSOES.md`. Tipos em `shards.model.ts`.
+
+- `state.incursions`: `null` até a skill `Incursions` (nível 1). Traz as rotas da semana, a capacidade e `activeId`, a rota que está com o golem.
+- Rotas novas: `POST /Shards/incursions/{id}/send` (com `preview: true` nada é gravado), `/suggest`, `/recall` e `/collect`. `send` e `collect` devolvem o inventário completo e `missions`.
+- **Tempo:** a rota passa a `Finished` pelo relógio do servidor. Ao chegar `endsAtUtc`, refaça o `GET /state`. `chambers[].endsAtUtc` é `null` nas câmaras que o golem não vence.
+- **Ordem das listas:** mantenha a que veio do `suggest`, porque ela desempata o uso das gemas.
+- `ores[].incursionRoute`: primeira rota em que o minério pode sair, ou `null`.
+- `SkillType` ganha `Incursions` e `GolemCapacity`; `MissionType` ganha `IncursionTraining`, `FirstIncursion`, `RouteCleared` e `GolemCapacityTraining`.
+- Erros novos (400): `IncursionNotFound`, `IncursionExpired`, `IncursionLocked`, `IncursionAlreadyDone`, `GolemBusy`, `InvalidSupplies`, `IncursionNotRunning`, `IncursionNotFinished` e `GolemOverloaded`.
+- **Carga:** `items[].load` (`null` antes do envio) traz o quartzo e as gemas levados. Em cada câmara, `fuel` é gasto ao entrar; `counterFuel` e `gemsUsed`, ao vencer. O gasto até o momento é calculado em `loadStatus` (`incursion-info.ts`).

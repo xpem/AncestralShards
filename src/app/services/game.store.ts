@@ -4,7 +4,7 @@ import {
   AttackRequest, AttackResult, BrewResult, ClaimMissionResult, CollectCartResult, CollectionClaimResult, CollectionEntry, Combat, CraftedStage, CraftResult, DailyClaimResult, DailyMission, DailyMissionType, DailyState,
   DepositsState, Element, GemType, InventoryItem, ItemStage, WorkshopRecipe, DistributeSkillResult, MineCartUpgrade, MineDepositResult, MineState, Mission, MissionType,
   NextMine, MineSlots, OreAmount, OreInfo, OreType, Player, Potion, PotionsState, PotionType, UsePotionResult, ProductionOption, RenameMineResult, RotateDepositResult, SetProductionResult, ShardsState, Skill, SkillType, UnlockMineResult,
-  UpgradeCartResult,
+  UpgradeCartResult, CollectIncursionResult, IncursionsState, RecallIncursionResult, SendIncursionRequest, SendIncursionResult, SuggestIncursionResult,
 } from '../models/shards.model';
 import { AuthService } from './auth.service';
 import { ShardsApi } from './shards-api';
@@ -21,13 +21,15 @@ export const MAX_TIMES = 100;
 /** Pausa entre as requisições de mineração por clique: ~20 a cada 10 s, abaixo do limite de 30. */
 const MINE_FLUSH_MS = 500;
 const RETRY_429_MS = 2500;
+/** Espera entre as consultas quando o golem já deveria ter voltado e o servidor ainda não confirmou. */
+const GOLEM_RETRY_MS = 15_000;
 
 export interface MineView extends MineState {
   /** Instante (relógio do servidor, ms) em que `cartAmount` valia. */
   asOfMs: number;
 }
 
-export type GameTab = 'mines' | 'deposits' | 'workshop' | 'skills' | 'progress';
+export type GameTab = 'mines' | 'deposits' | 'incursions' | 'workshop' | 'skills' | 'progress';
 
 export interface Notice {
   id: number;
@@ -87,6 +89,8 @@ export class GameStore {
   readonly combat = signal<Combat | null>(null);
   /** Depósitos da semana; `null` enquanto a skill Workshop está no nível 0 (esconde a seção inteira). */
   readonly deposits = signal<DepositsState | null>(null);
+  /** Rotas do golem; `null` enquanto a skill Incursions está no nível 0 (esconde a aba). */
+  readonly incursions = signal<IncursionsState | null>(null);
   /** Inventário completo (todos os estágios); só muda com o craft, então vem de `GET /inventory`. */
   readonly fullInventory = signal<InventoryItem[]>([]);
   /** Último ataque feito, enquanto o resultado está na tela. */
@@ -129,6 +133,9 @@ export class GameStore {
   /** Depósitos abertos com a defesa derrubada e estoque: prontos para extrair. */
   readonly depositsBadge = computed(() => this.deposits()?.items.filter((d) => d.canMine).length ?? 0);
 
+  /** O golem voltou e espera a coleta. */
+  readonly incursionsBadge = computed(() => this.incursions()?.items.filter((i) => i.status === 'Finished').length ?? 0);
+
   /** Há uma lapidação em andamento (bloqueia só os botões da Oficina; as ações já são serializadas pela fila). */
   readonly crafting = signal(false);
 
@@ -153,6 +160,8 @@ export class GameStore {
   private rolloverWeek: string | null = null;
   /** Último passo de regeneração de defesa já recarregado (ms). */
   private regenSeen = 0;
+  /** Quando consultar de novo a volta do golem (ms, relógio do servidor). */
+  private golemCheckAt = 0;
   /** Dono da coleção em memória: a store sobrevive ao logout, e a de outra conta não serve de comparação. */
   private cardsUser: string | null = null;
   /** Cartas novas do último `state`, à espera do fim da ação para entrar no aviso. */
@@ -267,7 +276,10 @@ export class GameStore {
     const regen = Math.max(0, ...(w?.items ?? []).map((x) => Date.parse(x.nextDefenseRegenAtUtc ?? '')).filter((at) => at <= now));
     const regenDue = regen > this.regenSeen;
     if (regenDue) this.regenSeen = regen;
-    if (dayDue || weekDue || regenDue) void this.load();
+    // O golem chegou: o servidor é quem o passa para "à espera da coleta".
+    const golemDue = now >= this.golemCheckAt && !!this.incursions()?.items.some((i) => i.status === 'Running' && !!i.endsAtUtc && now >= Date.parse(i.endsAtUtc));
+    if (golemDue) this.golemCheckAt = now + GOLEM_RETRY_MS;
+    if (dayDue || weekDue || regenDue || golemDue) void this.load();
   }
 
   /** Recarrega o `GET /Shards/state` (na fila, para não correr com ações em andamento). */
@@ -525,8 +537,7 @@ export class GameStore {
       // Fica na store: com a defesa em zero, a tela de ataque some assim que os depósitos mudam.
       this.attackResult.set(res);
       this.player.set(res.player);
-      this.fullInventory.set(res.inventory.items);
-      this.inventory.set(res.inventory.items.filter((i) => i.stage === 'Raw').map((i) => ({ oreType: i.oreType, quantity: i.quantity })));
+      this.applyFullInventory(res.inventory.items);
       this.deposits.set(res.deposits);
       const completed = this.mergeMissions(res.missions);
       await this.fetchState();
@@ -554,6 +565,57 @@ export class GameStore {
       if (res.levelUp) parts.push('Você subiu de nível!');
       this.notify('success', parts.join(' '));
       this.announceCompleted(completed);
+      return res;
+    });
+  }
+
+  // ---- Incursões do golem ----
+
+  /** Prévia da carga: não grava nada, então fica fora da fila de ações (quem chama descarta respostas velhas). */
+  previewIncursion(id: number, body: SendIncursionRequest): Promise<SendIncursionResult> {
+    return firstValueFrom(this.api.sendIncursion(id, { ...body, preview: true }));
+  }
+
+  suggestIncursion(id: number): Promise<SuggestIncursionResult | null> {
+    return this.act(() => firstValueFrom(this.api.suggestIncursion(id)));
+  }
+
+  sendIncursion(id: number, body: SendIncursionRequest): Promise<SendIncursionResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.sendIncursion(id, { ...body, preview: false })));
+      this.applyFullInventory(res.inventory.items);
+      this.incursions.set(res.incursions);
+      const completed = this.mergeMissions(res.missions);
+      await this.fetchState();
+      this.notify('success', 'O golem partiu.');
+      this.announceCompleted(completed);
+      return res;
+    });
+  }
+
+  recallIncursion(id: number): Promise<RecallIncursionResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.recallIncursion(id)));
+      this.incursions.set(res.incursions);
+      await this.fetchState();
+      this.notify('success', 'O golem voltou. Colete o que ele trouxe.');
+      return res;
+    });
+  }
+
+  collectIncursion(id: number): Promise<CollectIncursionResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.collectIncursion(id)));
+      this.player.set(res.player);
+      this.applyFullInventory(res.inventory.items);
+      this.incursions.set(res.incursions);
+      const completed = this.mergeMissions(res.missions);
+      await this.fetchState();
+      const parts = [res.rewards.length ? `O golem trouxe: ${formatOres(res.rewards)} (+${res.xpGained} XP).` : 'O golem voltou sem minérios.'];
+      if (res.leftovers.quartz > 0 || res.leftovers.gems.length > 0) parts.push('As sobras da carga voltaram ao inventário.');
+      if (res.levelUp) parts.push('Você subiu de nível!');
+      if (completed) parts.push(`Missão concluída: ${completed}.`);
+      this.notify('success', parts.join(' '));
       return res;
     });
   }
@@ -628,6 +690,8 @@ export class GameStore {
     this.combat.set(s.combat ?? null);
     this.deposits.set(s.deposits ?? null);
     if (!s.deposits && this.tab() === 'deposits') this.tab.set('mines');
+    this.incursions.set(s.incursions ?? null);
+    if (!s.incursions && this.tab() === 'incursions') this.tab.set('mines');
     this.loaded.set(true);
   }
 
@@ -728,6 +792,12 @@ export class GameStore {
     });
     this.chain = run.catch(() => undefined).finally(() => this.queued.update((n) => n - 1));
     return run;
+  }
+
+  /** O servidor devolveu o inventário completo: atualiza também a lista de brutos. */
+  private applyFullInventory(items: InventoryItem[]): void {
+    this.fullInventory.set(items);
+    this.inventory.set(items.filter((i) => i.stage === 'Raw').map((i) => ({ oreType: i.oreType, quantity: i.quantity })));
   }
 
   /** Trocar e extrair devolvem só o minério bruto: atualiza as linhas `Raw` do inventário completo e mantém os estágios lapidados. */

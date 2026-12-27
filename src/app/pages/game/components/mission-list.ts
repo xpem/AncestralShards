@@ -8,15 +8,18 @@ import { oreLabel } from '../../../shared/ore-info';
 const SKILL_POINT_MISSIONS: MissionType[] = [
   'CartTraining', 'DoubleDropTraining', 'OpenWorkshop', 'OpenDeposits', 'DoubleLuck',
   'MaxEnergyTraining', 'GemAttackTraining', 'MaxExploreTraining', 'AlchemyTraining',
+  'IncursionTraining', 'GolemCapacityTraining',
 ];
 /** Missões que pedem um ponto numa skill com pré-requisito (o requisito vem de `skills[].nextRequirement`). */
 const GATED_SKILL: Partial<Record<MissionType, SkillType>> = {
   OpenWorkshop: 'Workshop', OpenDeposits: 'Deposits',
   MaxEnergyTraining: 'MaxEnergy', GemAttackTraining: 'GemAttack', MaxExploreTraining: 'MaxExploreEnergy',
-  AlchemyTraining: 'Alchemy',
+  AlchemyTraining: 'Alchemy', IncursionTraining: 'Incursions', GolemCapacityTraining: 'GolemCapacity',
 };
 /** Missões que se cumprem na aba de depósitos. */
 const DEPOSIT_MISSIONS: MissionType[] = ['FirstAttack', 'VaultOpened', 'Extractor', 'DepositDepleted'];
+/** Missões que se cumprem na aba de incursões. */
+const INCURSION_MISSIONS: MissionType[] = ['FirstIncursion', 'RouteCleared'];
 
 @Component({
   selector: 'app-mission-list',
@@ -46,6 +49,9 @@ const DEPOSIT_MISSIONS: MissionType[] = ['FirstAttack', 'VaultOpened', 'Extracto
             }
             @if (goesToDeposits(m)) {
               <button type="button" class="sh-link d-block mb-1" [attr.data-ui]="'mission-' + m.type + '-deposits-link'" (click)="store.tab.set('deposits')">Ir aos depósitos</button>
+            }
+            @if (goesToIncursions(m)) {
+              <button type="button" class="sh-link d-block mb-1" [attr.data-ui]="'mission-' + m.type + '-incursions-link'" (click)="store.tab.set('incursions')">Ir às incursões</button>
             }
             <small class="sh-reward"><app-icon name="star" [size]="16" /> Recompensa: {{ reward(m.reward) }}</small>
             @if (m.status === 'Completed') {
@@ -82,6 +88,10 @@ export class MissionList {
 
   protected goesToDeposits(m: Mission): boolean {
     return m.status === 'Active' && DEPOSIT_MISSIONS.includes(m.type) && !!this.store.deposits();
+  }
+
+  protected goesToIncursions(m: Mission): boolean {
+    return m.status === 'Active' && INCURSION_MISSIONS.includes(m.type) && !!this.store.incursions();
   }
 
   protected reward(r: MissionReward): string {

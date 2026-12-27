@@ -3,7 +3,7 @@ export type OreKind = 'Currency' | 'Gem' | 'Exclusive';
 /** O elemento de um minério é um chacra: Root (Raiz), Flow (Fluxo), Sun (Sol), Heart (Coração), Vision (Visão) e Crown (Coroa). Só o quartzo é Neutral. */
 export type Element = 'Neutral' | 'Root' | 'Flow' | 'Sun' | 'Heart' | 'Vision' | 'Crown';
 export type SkillType = 'DoubleDrop' | 'MineSlots' | 'CartCapacity' | 'Workshop' | 'Deposits' | 'GemAttack'
-  | 'MaxEnergy' | 'MaxExploreEnergy' | 'Alchemy';
+  | 'MaxEnergy' | 'MaxExploreEnergy' | 'Alchemy' | 'Incursions' | 'GolemCapacity';
 export type ItemStage = 'Raw' | 'Polished' | 'Faceted';
 export type GemType = Exclude<OreType, 'Quartz'>;
 /** Estágios que atacam, defendem e saem da oficina (bruto não conta). */
@@ -15,7 +15,8 @@ export type MissionType =
   | 'ThirdMine' | 'FullCart' | 'DoubleLuck' | 'FirstAttack' | 'VaultOpened' | 'Extractor'
   | 'DoubleDropTraining' | 'CartLevel3' | 'OpenDeposits' | 'NameMine' | 'MaxEnergyTraining' | 'DepositDepleted'
   | 'GemAttackTraining' | 'MaxExploreTraining' | 'CartLevel6'
-  | 'AlchemyTraining' | 'FirstBrew' | 'FirstPotion' | 'AncestralBrew' | 'CartLevel2';
+  | 'AlchemyTraining' | 'FirstBrew' | 'FirstPotion' | 'AncestralBrew' | 'CartLevel2'
+  | 'IncursionTraining' | 'FirstIncursion' | 'RouteCleared' | 'GolemCapacityTraining';
 export type DailyMissionType = 'Login' | 'Energy' | 'Cart' | 'Quartz' | 'Gems' | 'Polish' | 'Facet' | 'Explore' | 'Brew';
 export type MissionStatus = 'Active' | 'Completed' | 'Claimed';
 
@@ -124,6 +125,8 @@ export interface OreInfo {
   attack: OreAttack[]; defense: OreDefense[];
   /** Raridade como depósito (igual a `deposits.items[].rarity`); `null` = não aparece em depósitos. Ausente em servidor antigo. */
   rarity?: number | null;
+  /** Primeira rota de incursão em que o minério pode sair; `null` = em nenhuma. Ausente em servidor antigo. */
+  incursionRoute?: number | null;
 }
 export interface Effectiveness { attacker: Element; defender: Element; multiplier: number; }   // par ausente vale 1
 export interface Combat {
@@ -209,6 +212,61 @@ export interface MineDepositResult {
   dailyMissions?: DailyMission[];
 }
 
+// ---- Incursões do golem (docs/PEDIDO-BACKEND-INCURSOES.md) ----
+export type IncursionStatus = 'Available' | 'Running' | 'Finished' | 'Collected' | 'Expired';
+export type IncursionEndReason = 'Cleared' | 'OutOfFuel' | 'OutOfAttack' | 'Recalled';
+export interface IncursionChamber {
+  number: number; oreType: OreType; element: Element; defense: number;
+  /** Unidades brutas do minério que a câmara paga. */
+  reward: number;
+  cleared: boolean;
+  /** Quando o golem vence a câmara; `null` antes do envio e nas que ele não vence. */
+  endsAtUtc: string | null;
+  /** Gasto da câmara: `fuel` ao entrar; `counterFuel` e `gemsUsed` ao vencer. Zerado onde o golem não entra; ausente em servidor antigo. */
+  fuel?: number; counterFuel?: number; gemsUsed?: GemStack[];
+}
+export interface Incursion {
+  id: number; route: number;
+  /** Nome da dificuldade vindo da configuração (hoje Light, Medium, Hard). */
+  name: string;
+  status: IncursionStatus; skillAllows: boolean; canSend: boolean;
+  chamberMinutes: number; fuelPerChamber: number; counterRatio: number; xpPerChamber: number;
+  sentAtUtc: string | null; endsAtUtc: string | null;
+  /** Só em Finished e Collected. */
+  endReason: IncursionEndReason | null;
+  /** O que o golem levou; `null` antes do envio, ausente em servidor antigo. */
+  load?: { quartz: number; gems: GemStack[] } | null;
+  chambers: IncursionChamber[];
+}
+export interface IncursionsState {
+  resetsAtUtc: string; quartzPerCounterPoint: number;
+  /** Gemas que o golem carrega (ataque + defesa); o quartzo não ocupa espaço. */
+  capacity: number;
+  /** A rota que está com o golem (em andamento ou à espera da coleta); `null` = golem livre. */
+  activeId: number | null;
+  items: Incursion[];
+}
+export interface SendIncursionRequest { quartz: number; attackers: GemStackRequest[]; defenders: GemStackRequest[]; preview?: boolean; }
+export interface IncursionLeftovers { quartz: number; gems: GemStack[]; }
+export interface IncursionChamberResult {
+  number: number; cleared: boolean; fuel: number; counterFuel: number;
+  attackersUsed: GemStack[]; defendersUsed: GemStack[]; reward: OreAmount;
+}
+export interface SendIncursionResult {
+  preview: boolean; canConfirm: boolean;
+  /** Na prévia, código do erro que o envio real daria. */
+  blocker: ShardsErrorCode | null;
+  chambersCleared: number; endReason: IncursionEndReason; endsAtUtc: string; xpGained: number; load: number; capacity: number;
+  chambers: IncursionChamberResult[]; leftovers: IncursionLeftovers; inventory: InventoryRes; incursions: IncursionsState; missions: Mission[];
+}
+/** Carga pronta para o envio; vazia se não der para vencer nem a primeira câmara. */
+export interface SuggestIncursionResult { quartz: number; attackers: GemStack[]; defenders: GemStack[]; }
+export interface RecallIncursionResult { incursions: IncursionsState; }
+export interface CollectIncursionResult {
+  rewards: OreAmount[]; leftovers: IncursionLeftovers; xpGained: number; levelUp: boolean; chambersCleared: number; endReason: IncursionEndReason;
+  player: Player; inventory: InventoryRes; incursions: IncursionsState; collection: CollectionEntry[]; missions: Mission[];
+}
+
 /** Códigos de erro do servidor (`{ code, message }`). */
 export const SHARDS_ERROR_CODES = [
   'PlayerNotFound', 'MineNotFound', 'NotEnoughEnergy', 'CartEmpty', 'NoSkillPoints', 'SkillMaxLevel', 'InvalidSkill',
@@ -220,6 +278,8 @@ export const SHARDS_ERROR_CODES = [
   'DepositDefenseActive', 'CartFull', 'SkillLocked', 'InvalidMineName',
   'InvalidPotion', 'PotionLocked', 'PotionNotOwned', 'PotionDailyLimit', 'EnergyFull',
   'InvalidCard', 'CardNotObtained', 'CardAlreadyClaimed',
+  'IncursionNotFound', 'IncursionExpired', 'IncursionLocked', 'IncursionAlreadyDone', 'GolemBusy', 'InvalidSupplies',
+  'IncursionNotRunning', 'IncursionNotFinished', 'GolemOverloaded',
 ] as const;
 export type ShardsErrorCode = (typeof SHARDS_ERROR_CODES)[number];
 
@@ -236,6 +296,8 @@ export interface ShardsState {
   collection?: CollectionEntry[];
   combat: Combat;
   deposits: DepositsState | null;    // null enquanto a skill Deposits está no nível 0 (e não há depósito já atacado)
+  /** `null` até a skill Incursions; ausente = servidor antigo. */
+  incursions?: IncursionsState | null;
 }
 export interface MineRequest { times?: number; }                       // body opcional
 export interface MineResult {

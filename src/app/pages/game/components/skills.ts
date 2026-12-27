@@ -15,6 +15,8 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
   MaxEnergy: { label: 'Energia máxima', description: 'Aumenta a barra de energia. A velocidade de recarga não muda.' },
   Alchemy: { label: 'Alquimia', description: 'Cada nível libera uma poção na Oficina: mineração, exploração e o Elixir Ancestral.' },
   MaxExploreEnergy: { label: 'Exploração máxima', description: 'Aumenta a barra de exploração. A velocidade de recarga não muda.' },
+  Incursions: { label: 'Incursões', description: 'Cada nível libera uma rota semanal para o golem.' },
+  GolemCapacity: { label: 'Carga do golem', description: 'Aumenta quantas gemas o golem leva em uma incursão.' },
 };
 
 @Component({
@@ -79,6 +81,8 @@ export class Skills {
       const cap = sk.type === 'MaxEnergy' ? player.maxEnergy : player.exploreMaxEnergy;
       return `Agora ${cap} · +${sk.pointsPerLevel} por nível`;
     }
+    const capacity = this.store.incursions()?.capacity;
+    if (sk.type === 'GolemCapacity' && capacity) return `Agora ${capacity} gemas`;
     const perLevel = this.store.combat()?.gemAttackBonusPerLevel ?? 0;
     if (sk.type !== 'GemAttack' || perLevel <= 0) return null;
     return `Agora +${formatPoints(this.store.gemAttackBonus() * 100)}% · +${formatPoints(perLevel * 100)}% por nível`;
