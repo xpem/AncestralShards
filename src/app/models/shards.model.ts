@@ -1,7 +1,8 @@
-export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst' | 'Orpiment' | 'Jasper' | 'Aragonite';
+export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst' | 'Orpiment' | 'Jasper' | 'Aragonite'
+  | 'Turquoise' | 'Agate' | 'Citrine';
 export type OreKind = 'Currency' | 'Gem' | 'Exclusive';
-/** O elemento de um minério é um chacra: Root (Raiz), Flow (Fluxo), Sun (Sol), Heart (Coração), Vision (Visão) e Crown (Coroa). Só o quartzo é Neutral. */
-export type Element = 'Neutral' | 'Root' | 'Flow' | 'Sun' | 'Heart' | 'Vision' | 'Crown';
+/** O elemento de um minério é um chacra: Root (Raiz), Flow (Fluxo), Sun (Sol), Heart (Coração), Voice (Voz), Vision (Visão) e Crown (Coroa). Só o quartzo é Neutral. */
+export type Element = 'Neutral' | 'Root' | 'Flow' | 'Sun' | 'Heart' | 'Voice' | 'Vision' | 'Crown';
 export type SkillType = 'DoubleDrop' | 'MineSlots' | 'CartCapacity' | 'Workshop' | 'Deposits' | 'GemAttack'
   | 'MaxEnergy' | 'MaxExploreEnergy' | 'Alchemy' | 'Incursions' | 'GolemCapacity';
 export type ItemStage = 'Raw' | 'Polished' | 'Faceted';

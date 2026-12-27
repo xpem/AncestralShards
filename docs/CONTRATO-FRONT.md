@@ -414,3 +414,10 @@ Regras completas: `docs/PEDIDO-BACKEND-INCURSOES.md`. Tipos em `shards.model.ts`
 - `SkillType` ganha `Incursions` e `GolemCapacity`; `MissionType` ganha `IncursionTraining`, `FirstIncursion`, `RouteCleared` e `GolemCapacityTraining`.
 - Erros novos (400): `IncursionNotFound`, `IncursionExpired`, `IncursionLocked`, `IncursionAlreadyDone`, `GolemBusy`, `InvalidSupplies`, `IncursionNotRunning`, `IncursionNotFinished` e `GolemOverloaded`.
 - **Carga:** `items[].load` (`null` antes do envio) traz o quartzo e as gemas levados. Em cada câmara, `fuel` é gasto ao entrar; `counterFuel` e `gemsUsed`, ao vencer. O gasto até o momento é calculado em `loadStatus` (`incursion-info.ts`).
+
+## 22. Atualização — turquesa, ágata e citrino
+
+- `OreType` ganha `Turquoise`, `Agate` e `Citrine`: `Exclusive`, **só das incursões**, lapidáveis e com carta. Vêm no fim de `ores[]`, `collection[]` e `workshop[].gems`.
+- `Element` ganha `Voice` (Voz, turquesa). A ágata é `Root` e o citrino é `Flow`. `combat.effectiveness[]` passa a 42 pares, na ordem da coluna dos chacras.
+- Neles, `ores[].rarity` é `null` (não aparecem em depósitos) e `ores[].incursionRoute` é 2, 1 e 3. A carta já monta a origem por esses campos.
+- Nenhuma rota, erro ou formato novo.

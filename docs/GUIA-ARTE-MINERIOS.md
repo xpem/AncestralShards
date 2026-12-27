@@ -24,9 +24,9 @@ Comparação dos dois, com o primeiro desenho do rubi: `docs/arte/minerios-retro
 node docs/arte/minerios-retro/gerar.mjs           # grava os PNG em public/ores e a folha comparar.html
 ```
 
-Formas em uso: rubi lapidado de topo largo e ponta embaixo; safira em diagonal com duas pontas; esmeralda em coluna com duas menores; ametista em geodo quebrado; ouropigmento em leque de lâminas; jaspe em pedra bruta com veios; aragonita em estrela de prismas.
+Formas em uso: rubi lapidado de topo largo e ponta embaixo; safira em diagonal com duas pontas; esmeralda em coluna com duas menores; ametista em geodo quebrado; ouropigmento em leque de lâminas; jaspe em pedra bruta com veios; aragonita em estrela de prismas; turquesa em seixo alto com rede de veios; ágata em fatia de gota com faixas; citrino em losango lapidado.
 
-**Testes:** hoje não há nenhum; ouropigmento, jaspe e aragonita já entraram no jogo.
+**Testes:** hoje não há nenhum; todos os desenhados já entraram no jogo.
 Entradas com `draft: true` vão para `docs/arte/minerios-retro/testes/`. Quando o backend criar o minério, tire o `draft`, confira se a chave é igual ao `OreType` e rode o script.
 
 ### Prompt para um minério novo (retrô)
@@ -61,8 +61,11 @@ Então desenhe:
 | Ouropigmento em placas empilhadas | barra de ouro | leque de lâminas |
 | Ouropigmento com pontas finas sobre rocha | fogueira | lâminas largas de topo reto, sem rocha |
 | Jaspe redondo | bola, e silhueta da ametista | contorno irregular e base achatada |
+| Turquesa larga e baixa | silhueta do jaspe | seixo alto |
+| Ágata em fatia redonda | alvo, e silhueta da ametista | fatia em gota, com ponta no alto |
+| Citrino em cristal único sobre rocha | sino | gema em losango |
 
-Formas já usadas: ponta para baixo (rubi), diagonal (safira), colunas (esmeralda), geodo (ametista), leque (ouropigmento), pedra bruta (jaspe) e estrela (aragonita).
+Formas já usadas: ponta para baixo (rubi), diagonal (safira), colunas (esmeralda), geodo (ametista), leque (ouropigmento), pedra bruta (jaspe), estrela (aragonita), seixo alto (turquesa), gota (ágata) e losango (citrino).
 
 ### 3D: refazer ou voltar a usar
 
@@ -112,6 +115,9 @@ As cores são as de `src/app/shared/ore-info.ts`; mantenha as duas iguais.
 | `Orpiment` | orpiment | fan of broad golden blades | `#ffc636` | flat blade tops |
 | `Jasper` | jasper | rough stone with a flat base | `#b8452e` | ochre veins |
 | `Aragonite` | aragonite | star-shaped cluster of prisms | `#f0bb80` | prisms radiating from the center |
+| `Turquoise` | turquoise | tall rounded pebble | `#2fbfbd` | dark vein network |
+| `Agate` | agate | teardrop slice | `#d97a55` | concentric bands around a crystal core |
+| `Citrine` | citrine | diamond-shaped cut gem | `#f2ad1f` | bright central table |
 | `Quartz` (opcional) | quartz | cluster of tall pointed prisms | `#d9d4e8` | milky translucent base |
 
 O quartzo é moeda e não tem carta. O desenho retrô dele (`public/ores/Quartz.png`) só aparece como ícone, em `<app-ore-icon>`.
