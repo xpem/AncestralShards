@@ -50,6 +50,15 @@ const MESSAGES: Record<ShardsErrorCode, string> = {
   InvalidCard: 'Carta inválida.',
   CardNotObtained: 'Você ainda não obteve esta carta.',
   CardAlreadyClaimed: 'A recompensa desta carta já foi resgatada.',
+  IncursionNotFound: 'Rota não encontrada.',
+  IncursionExpired: 'Esta rota expirou: uma nova semana começou.',
+  IncursionLocked: 'Libere esta rota com a habilidade Incursões.',
+  IncursionAlreadyDone: 'Você já fez esta rota nesta semana.',
+  GolemBusy: 'O golem está ocupado. Colete a incursão dele antes de enviar outra.',
+  InvalidSupplies: 'Com esta carga o golem não vence nem a primeira câmara.',
+  IncursionNotRunning: 'O golem não está nesta rota.',
+  IncursionNotFinished: 'O golem ainda não voltou.',
+  GolemOverloaded: 'Gemas demais: o golem não aguenta esta carga.',
   SkillLocked: 'Esta habilidade ainda não está liberada: falta nível do jogador ou outra habilidade. O ponto não foi gasto.',
 };
 

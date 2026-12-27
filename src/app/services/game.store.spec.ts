@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { AttackResult, Deposit, DepositsState, DailyMission, DailyState, Mission, Player } from '../models/shards.model';
+import { AttackResult, Deposit, DepositsState, DailyMission, DailyState, IncursionsState, IncursionStatus, Mission, Player } from '../models/shards.model';
 import { GameStore } from './game.store';
 
 const reward = { xp: 1, ores: [] };
@@ -161,6 +161,37 @@ describe('GameStore', () => {
     check();
     check();
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('golem: consulta o servidor quando ele deveria ter voltado e insiste só depois de um intervalo', () => {
+    const load = spyOn(store, 'load').and.resolveTo();
+    const check = () => (store as unknown as { checkRollovers(): void }).checkRollovers();
+    const end = Date.parse('2026-12-27T12:00:00Z');
+    const golem = (status: IncursionStatus): IncursionsState => ({
+      resetsAtUtc: '2026-12-28T03:00:00Z', quartzPerCounterPoint: 20, capacity: 20, activeId: 1,
+      items: [{
+        id: 1, route: 1, name: 'Light', status, skillAllows: true, canSend: false, chamberMinutes: 80, fuelPerChamber: 70, counterRatio: 0.05, xpPerChamber: 5,
+        sentAtUtc: '2026-12-27T08:00:00Z', endsAtUtc: new Date(end).toISOString(), endReason: null, chambers: [],
+      }],
+    });
+
+    store.incursions.set(golem('Running'));
+    setNow(store, end - 1000);
+    check();
+    expect(load).not.toHaveBeenCalled();
+    setNow(store, end + 1000);
+    check();
+    check();
+    expect(load).toHaveBeenCalledTimes(1);
+    setNow(store, end + 60_000);
+    check();
+    expect(load).withContext('a resposta não veio: tenta de novo').toHaveBeenCalledTimes(2);
+
+    store.incursions.set(golem('Finished'));
+    setNow(store, end + 600_000);
+    check();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(store.incursionsBadge()).toBe(1);
   });
 
   it('depositsBadge conta os prontos para extrair', () => {

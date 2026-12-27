@@ -38,6 +38,8 @@
   justify-content: center; background: transparent; border: 0; color: var(--muted); font-size: clamp(10px, 3vw, .75rem);
   -webkit-tap-highlight-color: transparent; appearance: none; outline: none; transition: none;
 }
+/* Seis abas em telas de 320px: sem isto "Habilidades" encosta na vizinha */
+@media (max-width: 359.98px) { .sh-tab { font-size: 9.5px; letter-spacing: -.03em; } }
 .sh-tab:focus-visible { outline: 2px solid var(--gold-2); outline-offset: -2px; }
 .sh-tab-icon { position: relative; display: grid; place-items: center; width: 44px; height: 30px; border-radius: 999px; }
 /* O ícone é colorido: a aba inativa se mostra apagada, não em outra cor */
@@ -78,10 +80,10 @@
   .sh-tab.active { background: var(--accent-soft); border-color: var(--gold); box-shadow: 0 0 14px rgba(245, 185, 66, .35), inset 0 0 8px rgba(245, 185, 66, .12); }
 }
 
-/* Tablet: as cinco abas só cabem com menos respiro */
-@media (min-width: 768px) and (max-width: 899.98px) {
-  .sh-tabs { gap: .35rem; }
-  .sh-tab { padding: 0 .6rem; }
+/* Tablet: as seis abas só cabem com menos respiro */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .sh-tabs { gap: .25rem; }
+  .sh-tab { padding: 0 .4rem; gap: .35rem; font-size: .8rem; }
 }
 
 @media (min-width: 1200px) {
