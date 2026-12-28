@@ -2,6 +2,8 @@
 
 **Situação:** desenho fechado com o dono em 27/12/2026. O backend (etapas 1 a 3, seção 13) e as telas do front estão prontos; falta publicar, com a migration `AddIncursions`. Os números já passaram pela simulação (seção 9).
 
+**Durações revistas em 27/12/2026:** as de 4, 8 e 16 horas citadas aqui (seções 5, 8 e 13) dão lugar às de `PEDIDO-BACKEND-DURACAO-INCURSOES.md`.
+
 Origem: sessão do front. O front não altera o backend; este documento descreve o que pedir à sessão do backend.
 Referências lidas: `appsettings.json`, `GameRules.cs`, `GameBalanceOptionsValidator.cs`, `DepositCombat.cs`, `DepositService.cs`, `DepositTracker.cs`, `CollectionTracker.cs`, `MissionCatalog.cs`, `PLANO.md` (seções 28 e 29) e `SIMULACAO-ECONOMIA.md`.
 

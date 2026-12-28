@@ -4,11 +4,12 @@ import { GameStore } from '../../../services/game.store';
 import { Icon } from '../../../shared/icon';
 import { bestStage } from '../../../shared/collection';
 import { OreCard } from './ore-card';
+import { OreModal } from './ore-modal';
 
 /** Álbum de minérios: uma carta por minério que não é moeda. O total vem do servidor. */
 @Component({
   selector: 'app-collection',
-  imports: [Icon, OreCard],
+  imports: [Icon, OreCard, OreModal],
   template: `
     <section class="sh-card sh-plate" data-ui="collection">
       <div class="sh-row">
@@ -21,13 +22,16 @@ import { OreCard } from './ore-card';
       <p class="sh-muted">Obtenha o minério para liberar a carta e lapide-o para melhorar a borda. Cada acabamento dá uma recompensa.</p>
       <div class="album" data-ui="collection-grid">
         @for (c of cards(); track c.oreType) {
-          <app-ore-card [entry]="c" [open]="opened() === c.oreType" (toggle)="toggle(c)" />
+          <app-ore-card [entry]="c" (opened)="show(c)" />
         }
       </div>
     </section>
+    @if (openedCard(); as c) {
+      <app-ore-modal [entry]="c" (closed)="opened.set(null)" />
+    }
   `,
   styles: `
-    .album { display: grid; gap: .75rem; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+    .album { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
     @media (min-width: 768px) { .album { align-items: start; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
   `,
 })
@@ -38,10 +42,12 @@ export class Collection {
   protected total = computed(() => this.stages().length);
   protected obtained = computed(() => this.stages().filter((s) => s.obtained).length);
   protected opened = signal<OreType | null>(null);
+  /** Lida da lista, para o modal refletir o resgate na hora. */
+  protected openedCard = computed(() => this.cards().find((c) => c.oreType === this.opened()));
 
-  protected toggle(card: CollectionEntry): void {
+  protected show(card: CollectionEntry): void {
     if (!bestStage(card)) return;
-    this.opened.update((o) => (o === card.oreType ? null : card.oreType));
+    this.opened.set(card.oreType);
     void this.store.markCardSeen(card.oreType);
   }
 }

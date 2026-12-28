@@ -133,8 +133,7 @@ h1, h2, h3, .sh-title, .sh-level { font-family: var(--font-title); }
 @media (prefers-reduced-motion: reduce) {
   .sh-btn-ghost.ready:not(:disabled) { animation: none; box-shadow: 0 0 8px 1px rgba(255, 197, 77, .35); }
 }
-.mine-card .sh-actions { grid-template-columns: 1fr auto; }
-.mine-card .sh-btn-x10 { min-width: 64px; }
+.mine-card .sh-actions .sh-btn-alt { grid-column: auto; }
 
 /* Mina à venda */
 .next-mine { border: 1px dashed var(--line-2); background: transparent; box-shadow: none; }

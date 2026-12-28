@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { CollectionEntry, ItemStage } from '../../../models/shards.model';
 import { GameStore } from '../../../services/game.store';
@@ -13,16 +14,23 @@ const LIST = new Intl.ListFormat('pt-BR');
 /** Imagens que faltam no servidor: evita pedi-las de novo a cada abertura da aba. */
 const missingImages = new Set<string>();
 
-/** Carta de um minério. Bloqueada: silhueta e a dica de onde obter. Desbloqueada: inclina com o dedo ou o mouse e abre os detalhes ao tocar. */
+/** Carta de um minério. Bloqueada: silhueta e a dica de onde obter. Desbloqueada: inclina com o dedo ou o mouse e avisa ao ser tocada. Com `open`, mostra os detalhes (é a versão do modal). */
 @Component({
   selector: 'app-ore-card',
-  imports: [ElementIcon, Icon, Tilt],
+  imports: [ElementIcon, Icon, NgTemplateOutlet, Tilt],
   host: { '[class.open]': 'open()' },
   template: `
     <div class="card-area" [appTilt]="!!best()">
       <article class="card-frame" [class]="frame()" [style.--ore]="best() ? color() : 'var(--muted)'" [attr.data-ui]="ui()">
         <div class="card-body-in">
-          <button type="button" class="card-face" [disabled]="!best()" [attr.aria-expanded]="best() ? open() : null" [attr.data-ui]="ui() + '-open-btn'" (click)="toggle.emit()">
+          @if (open()) {
+            <div class="card-face"><ng-container [ngTemplateOutlet]="face" /></div>
+          } @else {
+            <button type="button" class="card-face" [disabled]="!best()" [attr.aria-haspopup]="best() ? 'dialog' : null" [attr.data-ui]="ui() + '-open-btn'" (click)="opened.emit()">
+              <ng-container [ngTemplateOutlet]="face" />
+            </button>
+          }
+          <ng-template #face>
             <span class="card-art" [class.locked]="!best()">
               @if (imageFailed()) {
                 <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -44,10 +52,10 @@ const missingImages = new Set<string>();
             @if (hasReward() && !open()) {
               <span class="card-gift" role="img" aria-label="Recompensa para resgatar" title="Recompensa para resgatar" [attr.data-ui]="ui() + '-gift'"><app-icon name="gift" [size]="16" /></span>
             }
-            @if (isNew()) {
+            @if (isNew() && !open()) {
               <span class="card-new" [attr.data-ui]="ui() + '-new'">Nova</span>
             }
-          </button>
+          </ng-template>
   
           @if (!best()) {
             <small class="sh-muted card-hint" [attr.data-ui]="ui() + '-hint'">{{ sources() }}</small>
@@ -98,8 +106,6 @@ const missingImages = new Set<string>();
   `,
   styles: `
     :host { display: block; min-width: 0; }
-    :host(.open) { grid-column: 1 / -1; }
-    @media (min-width: 768px) { :host(.open) { grid-column: span 2; } }
     /* pan-y: arrastar na vertical continua rolando a página. */
     .card-area { height: 100%; perspective: 700px; touch-action: pan-y; user-select: none; -webkit-touch-callout: none; }
     .card-frame {
@@ -174,12 +180,12 @@ export class OreCard {
   protected store = inject(GameStore);
   readonly entry = input.required<CollectionEntry>();
   readonly open = input(false);
-  readonly toggle = output<void>();
+  readonly opened = output<void>();
 
   protected stage = stageLabel;
   protected reward = rewardText;
   protected canClaim = canClaimStage;
-  protected ui = computed(() => 'ore-card-' + this.entry().oreType);
+  protected ui = computed(() => (this.open() ? 'ore-modal-' : 'ore-card-') + this.entry().oreType);
   protected name = computed(() => oreLabel(this.entry().oreType));
   protected color = computed(() => oreColor(this.entry().oreType));
   protected best = computed(() => bestStage(this.entry()));

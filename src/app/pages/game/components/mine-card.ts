@@ -86,11 +86,8 @@ import { ControlIcon, Icon } from '../../../shared/icon';
       </div>
 
       <div class="sh-actions" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-actions'">
-        <button type="button" class="sh-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-mine-btn'" [disabled]="!canMine()" (click)="store.mine(mine().mineNumber)">
-          <app-icon name="pickaxe" [size]="16" /> Minerar
-        </button>
-        <button type="button" class="sh-btn sh-btn-x10" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-mine-x10-btn'" [disabled]="!canMine()" (click)="store.mine(mine().mineNumber, 10)">
-          ×10
+        <button type="button" class="sh-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-mine-x10-btn'" [disabled]="!canMine()" aria-label="Minerar até 10 vezes" title="Minerar até 10 vezes" (click)="store.mine(mine().mineNumber, 10)">
+          <app-icon name="pickaxe" [size]="16" /> ×10
         </button>
         <button type="button" class="sh-btn sh-btn-alt" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-collect-btn'" [disabled]="cart() < 1 || store.busy()" (click)="store.collectCart(mine().mineNumber)">
           <app-icon name="minecart" [size]="16" /> Coletar
