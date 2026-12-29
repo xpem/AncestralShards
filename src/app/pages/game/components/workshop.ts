@@ -5,7 +5,6 @@ import { ElementIcon } from '../../../shared/element-icon';
 import { Icon } from '../../../shared/icon';
 import { OreIcon } from '../../../shared/ore-icon';
 import { ElementLook, elementLook, oreLabel } from '../../../shared/ore-info';
-import { Potions } from './potions';
 
 type Crafted = CraftedStage;
 const STAGES: ItemStage[] = ['Raw', 'Polished', 'Faceted'];
@@ -19,7 +18,7 @@ interface Check {
 
 @Component({
   selector: 'app-workshop',
-  imports: [ElementIcon, Icon, OreIcon, Potions],
+  imports: [ElementIcon, Icon, OreIcon],
   template: `
     <section class="sh-card sh-plate" id="oficina" data-ui="workshop">
       <h2 class="sh-title"><app-icon name="gem" class="me-2" />Gemas</h2>
@@ -72,7 +71,6 @@ interface Check {
         }
       </div>
     </section>
-    <app-potions />
   `,
 })
 export class Workshop {

@@ -121,7 +121,7 @@ import { OreIcon } from '../../../shared/ore-icon';
         <div class="sh-dep-extract" [attr.data-ui]="'deposit-card-' + deposit().id + '-depleted'">
           <small class="sh-muted d-block">Depósito esgotado.@if (craftable()) { Leve {{ oreName() }} à Oficina para lapidar.}</small>
           @if (craftable()) {
-            <button type="button" class="sh-link" [attr.data-ui]="'deposit-card-' + deposit().id + '-workshop-link'" (click)="store.tab.set('workshop')">Ir à Oficina</button>
+            <button type="button" class="sh-link" [attr.data-ui]="'deposit-card-' + deposit().id + '-workshop-link'" (click)="store.goToGems()">Ir à Oficina</button>
           }
         </div>
       }

@@ -13,7 +13,7 @@ import { PotionUse } from './potion-use';
   imports: [Icon, OreIcon, PotionUse],
   template: `
     @if (store.potions(); as state) {
-      <section class="sh-card sh-plate mt-3" data-ui="potions">
+      <section class="sh-card sh-plate" data-ui="potions">
         <h2 class="sh-title"><app-icon name="potion" class="me-2" />Poções</h2>
         <p class="sh-muted">Misture gemas brutas para recuperar energia. Cada barra aceita um número limitado de poções por dia.</p>
         <div class="sh-grid sh-pair" data-ui="potions-list">

@@ -35,6 +35,10 @@
         @case ('mines') {
           <app-energy-bar />
 
+          @if (store.hasVeins()) {
+            <app-veins-panel />
+          }
+
           @if (store.mineSlots(); as ms) {
             <p class="sh-muted mb-0" title="Minas usadas / espaços de mina" data-ui="mines-slots">
               <app-icon name="minecart" /> Minas {{ ms.used }}/{{ ms.total }}
@@ -60,7 +64,17 @@
           <app-incursions-panel />
         }
         @case ('workshop') {
-          <app-workshop />
+          @if (store.potions()) {
+            <div class="sh-switch" role="group" aria-label="Seções da oficina" data-ui="workshop-switch">
+              <button type="button" [class.active]="store.workshopView() === 'gems'" [attr.aria-pressed]="store.workshopView() === 'gems'" data-ui="workshop-gems-btn" (click)="store.workshopView.set('gems')">Gemas</button>
+              <button type="button" [class.active]="store.workshopView() === 'potions'" [attr.aria-pressed]="store.workshopView() === 'potions'" data-ui="workshop-potions-btn" (click)="store.workshopView.set('potions')">Poções</button>
+            </div>
+          }
+          @if (store.potions() && store.workshopView() === 'potions') {
+            <app-potions />
+          } @else {
+            <app-workshop />
+          }
         }
         @case ('skills') {
           <app-skills />

@@ -421,3 +421,72 @@ Regras completas: `docs/PEDIDO-BACKEND-INCURSOES.md`. Tipos em `shards.model.ts`
 - `Element` ganha `Voice` (Voz, turquesa). A ágata é `Root` e o citrino é `Flow`. `combat.effectiveness[]` passa a 42 pares, na ordem da coluna dos chacras.
 - Neles, `ores[].rarity` é `null` (não aparecem em depósitos) e `ores[].incursionRoute` é 2, 1 e 3. A carta já monta a origem por esses campos.
 - Nenhuma rota, erro ou formato novo.
+
+## 23. Atualização — golens pelo mundo e apelido
+
+Pedido e exemplos em `docs/PEDIDO-BACKEND-GOLENS-MUNDO.md`.
+
+- `player` ganha `publicId`, `name` (como os outros o veem) e `nickname` (`null` com o nome automático). Sem `publicId` = servidor antigo: a seção não aparece.
+- `GET /Shards/golems/world`: `{ serverTimeUtc, active, returned }`. Exige a skill `Incursions` (`SkillLocked`). Em `active`, `returnedAtUtc` e `routeCleared` são `null`, e só vêm as câmaras já vencidas. Ignore `activity` desconhecida.
+- `POST /Shards/player/nickname` com `{ "nickname": string | null }` devolve `{ player }`.
+- Erros novos (400): `InvalidNickname` e `NicknameTaken`.
+
+## 24. Veios: a energia é gasta na mina de outro jogador
+
+As minas do jogador produzem só pelo vagonete. A energia é gasta no veio de uma mina de **outro** jogador: um minerador por mina, uma mina por jogador. O dono não perde nada. Decisões e motivos: `docs/PEDIDO-BACKEND-VEIOS.md`.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `GET /Shards/veins?oreType=Ruby` | — (`oreType` opcional) | `Veins`; até 20 minas em `available` |
+| `POST /Shards/veins/occupy` | `{ ownerId, mineNumber }` (`ownerId` = `publicId` do dono) | `{ current: Vein }`; sai da mina anterior |
+| `POST /Shards/veins/mine` | `{ times }` (1 a 100) | `MineVeinResult` |
+| `POST /Shards/veins/abandoned/mine` | `{ times }` (1 a 100) | `MineVeinResult` |
+| `POST /Shards/veins/leave` | — | 204 |
+
+- `GET /Shards/state` traz `currentVein` (`null` = não ocupa nenhuma). **Campo ausente = servidor antigo:** a tela mantém o ×10 na própria mina e esconde os veios.
+- Cada mina traz `vein: { remaining, capacity, occupant }`, também nas demais respostas que devolvem uma mina.
+- O minério vai direto para o inventário (`inventory` é o inventário já atualizado). Se o veio acaba no meio do lote, só o que foi minerado é cobrado: `mined` menor que `times`, `depleted: true` e `current: null`.
+- `oreType` da mina ocupada fica fixado na ocupação, mesmo que o dono troque a produção.
+- A vaga termina em `expiresAtUtc` se o jogador não minerar; cada mineração renova o prazo.
+- `abandonedMine` só vem quando o jogador não ocupa nenhuma mina e não há nenhuma disponível. O filtro de minério não muda isso.
+
+| Código | Quando |
+|---|---|
+| `VeinNotFound` | a mina ou o dono não existe |
+| `VeinOccupied` | outro minerador chegou primeiro |
+| `VeinRecovering` | o veio ainda não reabriu |
+| `OwnVein` | a mina é do próprio jogador |
+| `NoVein` | minerou sem ocupar uma mina (ou a vaga venceu) |
+| `AbandonedMineClosed` | há outra mina para ocupar |
+
+No front: `GameStore` (`currentVein`, `veins`, `mineVein`, `mineAbandoned`, `occupyVein`, `leaveVein`), `veins-panel.ts` e `vein-list.ts`. A lista é consultada de novo a cada 30 s enquanto está na tela.
+
+## 25. Taxa de exploração e Veio Profundo
+
+O dono cobra do visitante uma parte do minério **base** extraído do veio e pode ampliar o veio das próprias minas. Decisões e números: `docs/PEDIDO-BACKEND-TAXA-VEIO.md`.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `POST /Shards/mines/{n}/vein-fee` | `{ feePercent }`, inteiro de 0 a `maxVeinFeePercent` | `{ mine }` |
+| `POST /Shards/mines/{n}/upgrade-vein` | — | `{ mine, spent, inventory, missions }` |
+
+Mudanças nas rotas existentes (**campos ausentes = servidor antigo**, e a tela esconde a taxa e a ampliação):
+
+- `GET /Shards/state`: `maxVeinFeePercent` e `veinUpgrades` (`{ mineNumber, veinLevel, next }`, com `next` igual ao de `cartUpgrades`). `mines[].vein` ganha `level`, `feePercent` e `fee` (o que há a receber).
+- `GET /Shards/veins?sort=fee`: menor taxa primeiro. Sem `sort`, o veio mais cheio primeiro e, no empate, a menor taxa. Cada mina traz `feePercent`.
+- `POST /Shards/veins/occupy`: envia `feePercent`, a taxa **vista na tela**. Se a mina cobra outra, `VeinFeeChanged`, sem sair da atual. Ausente vale 0.
+- `POST /Shards/veins/mine`: `drops` já vem **sem** a taxa e pode ser vazio; `fee` é o que foi para o dono.
+- `POST /Shards/mines/{n}/collect-cart`: entrega também a taxa em `fee`, fora de `collected` e `total`. Funciona com o vagonete vazio se houver taxa.
+
+Toda mina nasce com a taxa padrão do servidor (hoje 5%), até o dono escolher outra. A taxa é fixada na ocupação: em `currentVein.feePercent` vem a fixada; em `mines[].vein.feePercent`, a escolhida pelo dono, que só vale para o próximo visitante. O servidor não informa ao dono qual é a taxa de quem já está na mina.
+
+| Código | Quando |
+|---|---|
+| `InvalidVeinFee` | taxa ausente ou fora do limite (número quebrado dá 400 sem `code`) |
+| `VeinFeeChanged` | a taxa da mina não é a que o jogador viu |
+| `VeinUpgradeLocked` | a skill `VeinCapacity` não alcança o próximo nível |
+| `VeinMaxLevel` | veio no nível máximo |
+
+Skill nova: `VeinCapacity`. Missões novas: `VeinTraining` e `VeinUpgrade`.
+
+No front: `own-vein.ts` (veio da própria mina), `vein-list.ts`, `veins-panel.ts` e, no `GameStore`, `setVeinFee`, `upgradeVein`, `sortVeins`, `maxVeinFee` e `veinUpgrades`.

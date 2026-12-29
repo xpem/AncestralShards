@@ -3,12 +3,13 @@ import { formatOres, GameStore, MineView } from '../../../services/game.store';
 import { formatDuration } from '../../../shared/format';
 import { MINE_NAME_MAX, mineLabel, normalizeMineName } from '../../../shared/mine-name';
 import { oreColor, oreLabel } from '../../../shared/ore-info';
+import { OwnVeinPanel } from './own-vein';
 import { ProductionPanel } from './production-panel';
 import { ControlIcon, Icon } from '../../../shared/icon';
 
 @Component({
   selector: 'app-mine-card',
-  imports: [ControlIcon, Icon, ProductionPanel],
+  imports: [ControlIcon, Icon, OwnVeinPanel, ProductionPanel],
   template: `
     <section class="sh-card mine-card" [style.--ore]="oreColor()" [attr.data-ui]="'mine-card-' + mine().mineNumber">
       <div class="sh-row">
@@ -85,11 +86,17 @@ import { ControlIcon, Icon } from '../../../shared/icon';
         }
       </div>
 
-      <div class="sh-actions" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-actions'">
+      @if (mine().vein; as vein) {
+        <app-own-vein [mine]="mine()" [vein]="vein" />
+      }
+
+      <div class="sh-actions" [class.single]="store.hasVeins()" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-actions'">
+        @if (!store.hasVeins()) {
         <button type="button" class="sh-btn" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-mine-x10-btn'" [disabled]="!canMine()" aria-label="Minerar até 10 vezes" title="Minerar até 10 vezes" (click)="store.mine(mine().mineNumber, 10)">
           <app-icon name="pickaxe" [size]="16" /> ×10
         </button>
-        <button type="button" class="sh-btn sh-btn-alt" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-collect-btn'" [disabled]="cart() < 1 || store.busy()" (click)="store.collectCart(mine().mineNumber)">
+        }
+        <button type="button" class="sh-btn sh-btn-alt" [attr.data-ui]="'mine-card-' + mine().mineNumber + '-collect-btn'" [disabled]="!canCollect() || store.busy()" (click)="store.collectCart(mine().mineNumber)">
           <app-icon name="minecart" [size]="16" /> Coletar
         </button>
       </div>
@@ -137,6 +144,9 @@ export class MineCard {
   /** Minerar enche o vagonete: sem espaço, só depois de coletar. */
   protected canMine = computed(() => this.store.availableEnergy() >= 1 && this.store.cartSpace(this.mine()) >= 1);
 
+  /** A taxa dos visitantes sai na mesma coleta, mesmo com o vagonete vazio. */
+  protected canCollect = computed(() => this.cart() >= 1 || !!this.mine().vein?.fee?.length);
+
   protected upgrade = computed(() => this.store.cartUpgrades().find((u) => u.mineNumber === this.mine().mineNumber) ?? null);
   protected canUpgrade = computed(() => {
     const next = this.upgrade()?.next;
@@ -163,7 +173,7 @@ export class MineCard {
 
   protected cartCaption = computed(() => {
     const m = this.mine();
-    if (this.cart() >= m.cartCapacity) return 'Vagonete cheio: colete para minerar e para a mina voltar a produzir.';
+    if (this.cart() >= m.cartCapacity) return `Vagonete cheio: colete para ${this.store.hasVeins() ? '' : 'minerar e para '}a mina voltar a produzir.`;
     if (!m.cartFullAtUtc) return 'Esta mina não produz sozinha.';
     return `Enche em ${formatDuration(Date.parse(m.cartFullAtUtc) - this.store.nowMs())}`;
   });

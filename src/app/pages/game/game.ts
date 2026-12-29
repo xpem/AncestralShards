@@ -12,12 +12,14 @@ import { Skills } from './components/skills';
 import { Inventory } from './components/inventory';
 import { MineCard } from './components/mine-card';
 import { MissionList } from './components/mission-list';
+import { Potions } from './components/potions';
 import { Workshop } from './components/workshop';
 import { Toast } from './components/toast';
+import { VeinsPanel } from './components/veins-panel';
 
 @Component({
   selector: 'app-game',
-  imports: [Collection, ControlIcon, DailyPanel, DepositsPanel, EnergyBar, Icon, IncursionsPanel, Inventory, MineCard, MissionList, NextMine, Skills, Toast, Workshop],
+  imports: [Collection, ControlIcon, DailyPanel, DepositsPanel, EnergyBar, Icon, IncursionsPanel, Inventory, MineCard, MissionList, NextMine, Potions, Skills, Toast, VeinsPanel, Workshop],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })

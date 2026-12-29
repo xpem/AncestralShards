@@ -3,13 +3,14 @@ import { GameStore } from '../../../services/game.store';
 import { formatDuration } from '../../../shared/format';
 import { Icon } from '../../../shared/icon';
 import { isChamberCleared, routeLabel } from '../../../shared/incursion-info';
+import { GolemsWorld } from './golems-world';
 import { IncursionCard } from './incursion-card';
 import { IncursionSupply } from './incursion-supply';
 
 /** Aba de incursões: onde o golem está, as rotas da semana e a tela de carga. */
 @Component({
   selector: 'app-incursions-panel',
-  imports: [Icon, IncursionCard, IncursionSupply],
+  imports: [GolemsWorld, Icon, IncursionCard, IncursionSupply],
   template: `
     @if (store.incursions(); as s) {
       @if (supplying(); as inc) {
@@ -38,6 +39,11 @@ import { IncursionSupply } from './incursion-supply';
             <app-incursion-card [incursion]="inc" (supply)="open($event)" />
           }
         </div>
+
+        <!-- Servidor antigo não manda a identidade pública: sem a rota, a seção não aparece. -->
+        @if (store.player()?.publicId) {
+          <app-golems-world />
+        }
       }
     }
   `,

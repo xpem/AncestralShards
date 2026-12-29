@@ -1,6 +1,6 @@
 # Pedido ao backend: golens pelo mundo
 
-**Situação:** desenho proposto em 27/12/2026, a implementar no backend, depois do ajuste de `PEDIDO-BACKEND-DURACAO-INCURSOES.md`. O front vem depois.
+**Situação:** backend e front prontos em 28/12/2026. Falta publicar, com a migration `AddPlayerPublicIdentity` aplicada antes. A lista de termos bloqueados (`Shards:Nickname:BlockedTerms`) está vazia.
 
 Origem: sessão do front. O front não altera o backend; este documento descreve o que pedir à sessão do backend.
 Referências lidas: `IncursionService.cs`, `IncursionTracker.cs`, `ShardsQueries.cs`, `GameRules.cs`, `ShardsDbctx.cs`, `PlayerService.cs`, `PlayerDTO.cs`, `ShardsErrorCode.cs` e `ShardsController.cs`.
@@ -167,11 +167,11 @@ O validador exige os dois maiores que 0. A lista de termos bloqueados fica fora 
 - "Mineiro 4F2A" e termos bloqueados são recusados.
 - Os jogadores que já existem recebem códigos diferentes na migration.
 
-## 8. Impacto no front (depois do backend)
+## 8. Impacto no front (já feito)
 
 - **Seção "Golens pelo mundo"** na aba Incursões, abaixo das rotas da semana: `golems-world`, em `golems-world.ts`.
 - **Itens:** `golems-world-active-<publicId>` e `golems-world-returned-<publicId>`, com nome, nível, rota, câmara atual e minérios conquistados.
-- **Trilha:** reaproveitar a de `incursion-progress.ts`, que hoje depende de `endsAtUtc` e do estado do próprio jogador. O golem anda pelo relógio corrigido e **para no fim da câmara atual** até a próxima consulta, para não anunciar uma vitória que não houve.
+- **Trilha:** `incursion-track.ts`, extraída de `incursion-progress.ts` e usada nas duas telas. O golem anda pelo relógio corrigido e **para no fim da câmara atual** até a próxima consulta, para não anunciar uma vitória que não houve.
 - **Atualização:** ao abrir a aba, a cada 60 s enquanto ela estiver visível e quando a página voltar ao foco. Uma falha aqui não mostra erro nem afeta o resto da aba.
 - **Lista vazia:** "Nenhum outro golem em rota. Envie o seu!"
 - **Apelido:** "Você aparece como Mineiro 4F2A", com botão de editar (`nickname-edit-btn`, `nickname-input`, `nickname-save-btn`), no mesmo modelo do nome da mina.
