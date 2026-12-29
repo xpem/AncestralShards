@@ -59,6 +59,18 @@ const MESSAGES: Record<ShardsErrorCode, string> = {
   IncursionNotRunning: 'O golem não está nesta rota.',
   IncursionNotFinished: 'O golem ainda não voltou.',
   GolemOverloaded: 'Gemas demais: o golem não aguenta esta carga.',
+  InvalidNickname: 'Apelido inválido: use de 3 a 20 letras ou números.',
+  NicknameTaken: 'Este apelido já está em uso.',
+  VeinNotFound: 'Mina não encontrada.',
+  VeinOccupied: 'Outro minerador chegou primeiro. Escolha outra mina.',
+  VeinRecovering: 'O veio ainda está se recuperando. Escolha outra mina.',
+  OwnVein: 'Você não pode minerar o veio da sua própria mina.',
+  NoVein: 'Você não está em nenhuma mina. Escolha uma para minerar.',
+  InvalidVeinFee: 'Essa taxa não é permitida. Escolha um valor da lista.',
+  VeinFeeChanged: 'O dono mudou a taxa desta mina. Confira o novo valor antes de entrar.',
+  VeinUpgradeLocked: 'Use um ponto em Veio Profundo para liberar este nível do veio.',
+  VeinMaxLevel: 'O veio desta mina já está no nível máximo.',
+  AbandonedMineClosed: 'A mina abandonada fechou: há outra mina para você minerar.',
   SkillLocked: 'Esta habilidade ainda não está liberada: falta nível do jogador ou outra habilidade. O ponto não foi gasto.',
 };
 

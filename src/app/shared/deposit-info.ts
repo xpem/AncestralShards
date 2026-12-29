@@ -15,7 +15,7 @@ export const SKILL_LABEL: Record<SkillType, string> = {
   DoubleDrop: 'Drop duplo', MineSlots: 'Minas', CartCapacity: 'Vagonete', Workshop: 'Oficina', Deposits: 'Depósitos',
   GemAttack: 'Ataque das gemas',
   MaxEnergy: 'Energia máxima', MaxExploreEnergy: 'Exploração máxima', Alchemy: 'Alquimia',
-  Incursions: 'Incursões', GolemCapacity: 'Carga do golem',
+  Incursions: 'Incursões', GolemCapacity: 'Carga do golem', VeinCapacity: 'Veio Profundo',
 };
 export const skillLabel = (t: string): string => (SKILL_LABEL as Record<string, string | undefined>)[t] ?? t;
 

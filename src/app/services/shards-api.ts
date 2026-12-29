@@ -5,6 +5,8 @@ import { environment } from '../../environments/environment';
 import {
   AttackRequest, AttackResult, BrewRequest, BrewResult, PotionType, UsePotionResult, ClaimMissionResult, CollectCartResult, CollectionClaimResult, CollectionEntry, ItemStage, MineDepositRequest, MineDepositResult, RotateDepositResult, CraftRequest, DailyClaimResult, DailyMissionType, CraftResult, InventoryRes, DistributeSkillRequest, DistributeSkillResult, MineRequest, MineResult,
   CollectIncursionResult, RecallIncursionResult, SendIncursionRequest, SendIncursionResult, SuggestIncursionResult,
+  GolemsWorld, SetNicknameRequest, SetNicknameResult,
+  MineVeinResult, OccupyVeinRequest, OccupyVeinResult, SetVeinFeeRequest, SetVeinFeeResult, UpgradeVeinResult, Veins, VeinSort,
   MissionType, OreType, RenameMineRequest, RenameMineResult, SetProductionRequest, SetProductionResult, ShardsState, SkillType, UnlockMineResult, UpgradeCartResult,
 } from '../models/shards.model';
 
@@ -115,5 +117,46 @@ export class ShardsApi {
 
   collectIncursion(id: number): Observable<CollectIncursionResult> {
     return this.http.post<CollectIncursionResult>(`${this.base}/incursions/${id}/collect`, null);
+  }
+
+  golemsWorld(): Observable<GolemsWorld> {
+    return this.http.get<GolemsWorld>(`${this.base}/golems/world`);
+  }
+
+  /** `oreType` filtra as minas disponíveis pelo minério que produzem. */
+  veins(oreType: OreType | null, sort: VeinSort | null = null): Observable<Veins> {
+    return this.http.get<Veins>(`${this.base}/veins`, { params: { ...(oreType && { oreType }), ...(sort && { sort }) } });
+  }
+
+  setVeinFee(mineNumber: number, feePercent: number): Observable<SetVeinFeeResult> {
+    const body: SetVeinFeeRequest = { feePercent };
+    return this.http.post<SetVeinFeeResult>(`${this.base}/mines/${mineNumber}/vein-fee`, body);
+  }
+
+  upgradeVein(mineNumber: number): Observable<UpgradeVeinResult> {
+    return this.http.post<UpgradeVeinResult>(`${this.base}/mines/${mineNumber}/upgrade-vein`, null);
+  }
+
+  occupyVein(body: OccupyVeinRequest): Observable<OccupyVeinResult> {
+    return this.http.post<OccupyVeinResult>(`${this.base}/veins/occupy`, body);
+  }
+
+  mineVein(times: number): Observable<MineVeinResult> {
+    const body: MineRequest = { times };
+    return this.http.post<MineVeinResult>(`${this.base}/veins/mine`, body);
+  }
+
+  mineAbandoned(times: number): Observable<MineVeinResult> {
+    const body: MineRequest = { times };
+    return this.http.post<MineVeinResult>(`${this.base}/veins/abandoned/mine`, body);
+  }
+
+  leaveVein(): Observable<void> {
+    return this.http.post<void>(`${this.base}/veins/leave`, null);
+  }
+
+  setNickname(nickname: string | null): Observable<SetNicknameResult> {
+    const body: SetNicknameRequest = { nickname };
+    return this.http.post<SetNicknameResult>(`${this.base}/player/nickname`, body);
   }
 }

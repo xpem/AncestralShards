@@ -5,11 +5,14 @@ import {
   DepositsState, Element, GemType, InventoryItem, ItemStage, WorkshopRecipe, DistributeSkillResult, MineCartUpgrade, MineDepositResult, MineState, Mission, MissionType,
   NextMine, MineSlots, OreAmount, OreInfo, OreType, Player, Potion, PotionsState, PotionType, UsePotionResult, ProductionOption, RenameMineResult, RotateDepositResult, SetProductionResult, ShardsState, Skill, SkillType, UnlockMineResult,
   UpgradeCartResult, CollectIncursionResult, IncursionsState, RecallIncursionResult, SendIncursionRequest, SendIncursionResult, SuggestIncursionResult,
+  GolemsWorld, SetNicknameResult,
+  AvailableVein, MineVeinResult, MineVeinUpgrade, OccupyVeinResult, SetVeinFeeResult, UpgradeVeinResult, Vein, Veins, VeinSort,
 } from '../models/shards.model';
 import { AuthService } from './auth.service';
 import { ShardsApi } from './shards-api';
 import { canClaimStage, cardKey, obtainedKeys } from '../shared/collection';
 import { mineLabel } from '../shared/mine-name';
+import { veinLabel } from '../shared/vein-info';
 import { oreLabel, rewardText, stageLabel } from '../shared/ore-info';
 import { potionLabel } from '../shared/potion-info';
 export { stageLabel };
@@ -23,6 +26,9 @@ const MINE_FLUSH_MS = 500;
 const RETRY_429_MS = 2500;
 /** Espera entre as consultas quando o golem já deveria ter voltado e o servidor ainda não confirmou. */
 const GOLEM_RETRY_MS = 15_000;
+/** Destinos da fila de mineração que não são uma mina do jogador (as dele usam o próprio número, a partir de 1). */
+const VEIN_KEY = 0;
+const ABANDONED_KEY = -1;
 
 export interface MineView extends MineState {
   /** Instante (relógio do servidor, ms) em que `cartAmount` valia. */
@@ -47,6 +53,10 @@ export interface MineSummary {
   times: number;
   /** Os `drops` foram para o vagonete (a coleta os passa ao inventário). */
   toCart: boolean;
+  /** O veio acabou neste lote e a vaga foi liberada. */
+  veinDepleted?: boolean;
+  /** O que foi para o dono da mina; já fora de `drops`. */
+  fee?: OreAmount[];
 }
 
 export interface EnergyLive {
@@ -80,7 +90,7 @@ export class GameStore {
   readonly mineSlots = signal<MineSlots | null>(null);
   readonly cartUpgrades = signal<MineCartUpgrade[]>([]);
   readonly workshop = signal<WorkshopRecipe[]>([]);
-  /** Poções: receitas, estoque e usos de hoje; `null` = servidor antigo, sem poções. */
+  /** Poções: receitas, estoque e usos de hoje; `null` = servidor antigo, sem poções (esconde o seletor da aba Oficina). */
   readonly potions = signal<PotionsState | null>(null);
   /** Catálogo de minérios (elemento, ataque e defesa por estágio). Vem do servidor. */
   readonly ores = signal<OreInfo[]>([]);
@@ -91,6 +101,19 @@ export class GameStore {
   readonly deposits = signal<DepositsState | null>(null);
   /** Rotas do golem; `null` enquanto a skill Incursions está no nível 0 (esconde a aba). */
   readonly incursions = signal<IncursionsState | null>(null);
+  /** O servidor tem veios: a energia é gasta neles, e não nas próprias minas. `false` = servidor antigo. */
+  readonly hasVeins = signal(false);
+  /** A mina de outro jogador que ele ocupa. */
+  readonly currentVein = signal<Vein | null>(null);
+  /** Minas para ocupar; `null` até a primeira resposta (uma falha depois disso mantém a última lista). */
+  readonly veins = signal<Veins | null>(null);
+  readonly veinsFailed = signal(false);
+  readonly veinFilter = signal<OreType | null>(null);
+  /** `null` = a ordem do servidor, do veio mais cheio para o mais vazio. */
+  readonly veinSort = signal<VeinSort | null>(null);
+  /** Teto da taxa que o dono pode cobrar; `null` = servidor antigo, sem taxa nem ampliação do veio. */
+  readonly maxVeinFee = signal<number | null>(null);
+  readonly veinUpgrades = signal<MineVeinUpgrade[]>([]);
   /** Inventário completo (todos os estágios); só muda com o craft, então vem de `GET /inventory`. */
   readonly fullInventory = signal<InventoryItem[]>([]);
   /** Último ataque feito, enquanto o resultado está na tela. */
@@ -100,6 +123,15 @@ export class GameStore {
   readonly tab = signal<GameTab>('mines');
   /** Seção aberta na aba Progresso. */
   readonly progressView = signal<'missions' | 'collection'>('missions');
+
+  /** Seção aberta na aba Oficina. */
+  readonly workshopView = signal<'gems' | 'potions'>('gems');
+
+  /** Abre a Oficina na seção de gemas (lapidação). */
+  goToGems(): void {
+    this.workshopView.set('gems');
+    this.tab.set('workshop');
+  }
 
   /** Abre a aba de habilidades, no topo. */
   goToSkills(): void {
@@ -160,6 +192,10 @@ export class GameStore {
   private rolloverWeek: string | null = null;
   /** Último passo de regeneração de defesa já recarregado (ms). */
   private regenSeen = 0;
+  /** Fim de vaga já recarregado (evita repetir a consulta a cada segundo). */
+  private veinExpirySeen: string | null = null;
+  /** Só a última consulta de veios vale: trocar o filtro descarta a anterior. */
+  private veinsSeq = 0;
   /** Quando consultar de novo a volta do golem (ms, relógio do servidor). */
   private golemCheckAt = 0;
   /** Dono da coleção em memória: a store sobrevive ao logout, e a de outra conta não serve de comparação. */
@@ -279,7 +315,11 @@ export class GameStore {
     // O golem chegou: o servidor é quem o passa para "à espera da coleta".
     const golemDue = now >= this.golemCheckAt && !!this.incursions()?.items.some((i) => i.status === 'Running' && !!i.endsAtUtc && now >= Date.parse(i.endsAtUtc));
     if (golemDue) this.golemCheckAt = now + GOLEM_RETRY_MS;
-    if (dayDue || weekDue || regenDue || golemDue) void this.load();
+    // A vaga na mina venceu: o servidor já a considera livre.
+    const vein = this.currentVein();
+    const veinDue = !!vein && this.veinExpirySeen !== vein.expiresAtUtc && now >= Date.parse(vein.expiresAtUtc);
+    if (veinDue) this.veinExpirySeen = vein.expiresAtUtc;
+    if (dayDue || weekDue || regenDue || golemDue || veinDue) void this.load();
   }
 
   /** Recarrega o `GET /Shards/state` (na fila, para não correr com ações em andamento). */
@@ -312,6 +352,30 @@ export class GameStore {
     return accepted;
   }
 
+  /** Quantas minerações ainda cabem no veio ocupado (desconta a fila). */
+  readonly veinLeft = computed(() => Math.max(0, (this.currentVein()?.remaining ?? 0) - (this.pending()[VEIN_KEY] ?? 0) - (this.flying()[VEIN_KEY] ?? 0)));
+
+  /** Pede `times` minerações no veio ocupado. Devolve quantas foram aceitas. */
+  mineVein(times: number): number {
+    return this.currentVein() ? this.mineAt(VEIN_KEY, Math.min(times, this.veinLeft())) : 0;
+  }
+
+  /** Pede `times` minerações na mina abandonada, que só existe quando não há outra para ocupar. */
+  mineAbandoned(times: number): number {
+    return this.mineAt(ABANDONED_KEY, times);
+  }
+
+  private mineAt(key: number, times: number): number {
+    const accepted = Math.min(times, this.availableEnergy());
+    if (accepted <= 0) {
+      if (times > 0) this.notify('error', messageForCode('NotEnoughEnergy'));
+      return 0;
+    }
+    this.pending.update((p) => ({ ...p, [key]: (p[key] ?? 0) + accepted }));
+    this.scheduleFlush(0);
+    return accepted;
+  }
+
   private scheduleFlush(delay: number): void {
     if (this.flushTimer) {
       if (delay > 0) return;
@@ -334,12 +398,25 @@ export class GameStore {
     const summary: MineSummary = { id: ++this.seq, drops: [], doubleDrops: 0, xpGained: 0, levelUp: false, times: 0, toCart: false };
     let failure: unknown = null;
     let completed: string | null = null;
+    let newOre = false;
+    const usedVein = Object.keys(rest).some((k) => Number(k) <= VEIN_KEY);
 
     outer: for (const key of Object.keys(rest)) {
       const mineNumber = Number(key);
       while (rest[mineNumber] > 0) {
         const times = Math.min(rest[mineNumber], MAX_TIMES);
         try {
+          if (mineNumber <= VEIN_KEY) {
+            const res = await this.withRetry(() => firstValueFrom(mineNumber === VEIN_KEY ? this.api.mineVein(times) : this.api.mineAbandoned(times)));
+            completed = this.applyVeinMining(res, summary) ?? completed;
+            newOre ||= res.drops.some((d) => this.isNewCard(d.oreType));
+            // Com o veio esgotado, o que sobrou da fila não é enviado: a energia continua com o jogador.
+            const done = res.depleted ? rest[mineNumber] : times;
+            rest[mineNumber] -= done;
+            this.flying.update((f) => ({ ...f, [mineNumber]: rest[mineNumber] }));
+            this.inFlight.update((n) => n - done);
+            continue;
+          }
           const res = await this.withRetry(() => firstValueFrom(this.api.mine(mineNumber, times)));
           this.player.set(res.player);
           if (res.cart) {
@@ -373,7 +450,12 @@ export class GameStore {
       const mission = completed ? ` · Missão concluída: ${completed}` : '';
       this.notify('success', formatMineSummary(summary) + mission);
     }
-    if (!failure) return;
+    if (usedVein && (failure || summary.veinDepleted)) void this.loadVeins();
+    if (!failure) {
+      // O minério do veio já entra no inventário, e a carta nova só vem no state.
+      if (newOre) await this.safeFetch();
+      return;
+    }
 
     this.fail(failure);
     if (describeError(failure).status === 429) {
@@ -389,6 +471,82 @@ export class GameStore {
     }
   }
 
+  /** Aplica a resposta de um lote no veio ou na mina abandonada e a soma ao resumo. Devolve a missão concluída. */
+  private applyVeinMining(res: MineVeinResult, summary: MineSummary): string | null {
+    this.player.set(res.player);
+    this.inventory.set(res.inventory);
+    this.currentVein.set(res.current);
+    summary.drops = sumOres(summary.drops, res.drops);
+    summary.fee = sumOres(summary.fee ?? [], res.fee ?? []);
+    summary.doubleDrops += res.doubleDrops;
+    summary.xpGained += res.xpGained;
+    summary.levelUp ||= res.levelUp;
+    summary.times += res.mined;
+    summary.veinDepleted ||= res.depleted;
+    return this.mergeBoth(res.missions, res.dailyMissions);
+  }
+
+  /** O minério bruto ainda não tem carta na coleção. */
+  private isNewCard(ore: OreType): boolean {
+    return this.collection()?.find((c) => c.oreType === ore)?.stages.some((s) => s.stage === 'Raw' && !s.obtained) ?? false;
+  }
+
+  // ---- Veios ----
+
+  /** Minas para ocupar. Só leitura: fica fora da fila, e uma falha não vira aviso (a tela oferece tentar de novo). */
+  async loadVeins(): Promise<void> {
+    const seq = ++this.veinsSeq;
+    try {
+      const res = await firstValueFrom(this.api.veins(this.veinFilter(), this.veinSort()));
+      if (seq !== this.veinsSeq) return;
+      this.veins.set(res);
+      this.veinsFailed.set(false);
+      // Com ação em andamento, a resposta dela é mais nova que esta consulta.
+      if (!this.busy()) this.currentVein.set(res.current);
+    } catch {
+      if (seq === this.veinsSeq) this.veinsFailed.set(true);
+    }
+  }
+
+  filterVeins(ore: OreType | null): Promise<void> {
+    this.veinFilter.set(ore);
+    return this.loadVeins();
+  }
+
+  sortVeins(sort: VeinSort | null): Promise<void> {
+    this.veinSort.set(sort);
+    return this.loadVeins();
+  }
+
+  /** Ocupa a mina, saindo da atual. As minerações na fila saem antes: elas são da mina antiga. */
+  async occupyVein(vein: AvailableVein): Promise<OccupyVeinResult | null> {
+    const res = await this.act(async () => {
+      if (!(await this.flushAll())) return null;
+      const r = await this.withRetry(() => firstValueFrom(this.api.occupyVein({ ownerId: vein.owner.publicId, mineNumber: vein.mineNumber, ...(vein.feePercent !== undefined && { feePercent: vein.feePercent }) })));
+      this.currentVein.set(r.current);
+      this.notify('success', `Você agora minera na ${veinLabel(r.current)}.`);
+      return r;
+    });
+    void this.loadVeins();
+    return res;
+  }
+
+  async leaveVein(): Promise<void> {
+    await this.act(async () => {
+      if (!(await this.flushAll())) return;
+      await this.withRetry(() => firstValueFrom(this.api.leaveVein()));
+      this.currentVein.set(null);
+      this.notify('success', 'Você saiu da mina.');
+    });
+    void this.loadVeins();
+  }
+
+  /** Envia as minerações na fila. `false` = não saíram (429): o aviso já foi dado e elas continuam guardadas. */
+  private async flushAll(): Promise<boolean> {
+    await this.flushPending();
+    return Object.keys(this.pending()).length === 0;
+  }
+
   // ---- Demais ações: aplica o que veio e refaz o state ----
 
   collectCart(mineNumber: number): Promise<CollectCartResult | null> {
@@ -397,7 +555,9 @@ export class GameStore {
       this.inventory.set(res.inventory);
       const completed = this.mergeBoth(res.missions, res.dailyMissions);
       await this.fetchState();
-      this.notify('success', `Vagonete coletado: ${formatOres(res.collected)}.`);
+      const fee = res.fee?.length ? `Taxa recebida: ${formatOres(res.fee)}.` : '';
+      const cart = res.total > 0 || !fee ? `Vagonete coletado: ${formatOres(res.collected)}.` : '';
+      this.notify('success', [cart, fee].filter(Boolean).join(' '));
       this.announceCompleted(completed);
       return res;
     });
@@ -433,6 +593,28 @@ export class GameStore {
       await this.fetchState();
       this.notify('success', `${mineLabel(res.mine)}: vagonete ampliado para ${res.mine.cartCapacity}.`);
       this.announceCompleted(completed);
+      return res;
+    });
+  }
+
+  upgradeVein(mineNumber: number): Promise<UpgradeVeinResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.upgradeVein(mineNumber)));
+      this.inventory.set(res.inventory);
+      const completed = this.mergeMissions(res.missions);
+      await this.fetchState();
+      this.notify('success', `${mineLabel(res.mine)}: veio ampliado para ${res.mine.vein?.capacity}.`);
+      this.announceCompleted(completed);
+      return res;
+    });
+  }
+
+  /** Só vale para o próximo visitante. A resposta traz a mina inteira: não precisa refazer o state. */
+  setVeinFee(mineNumber: number, feePercent: number): Promise<SetVeinFeeResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.setVeinFee(mineNumber, feePercent)));
+      this.applyCart(res.mine);
+      this.notify('success', `${mineLabel(res.mine)}: ${feePercent > 0 ? `taxa de ${feePercent}%` : 'sem taxa'} para o próximo visitante.`);
       return res;
     });
   }
@@ -501,8 +683,7 @@ export class GameStore {
   usePotion(type: PotionType): Promise<UsePotionResult | null> {
     return this.act(async () => {
       // Envia antes as minerações na fila: sem isso o servidor veria a barra mais cheia do que a tela mostra.
-      await this.flushPending();
-      if (Object.keys(this.pending()).length > 0) return null; // não saíram (429): o aviso já foi dado, a poção fica guardada
+      if (!(await this.flushAll())) return null; // a poção fica guardada
       const res = await this.withRetry(() => firstValueFrom(this.api.usePotion(type)));
       this.player.set(res.player);
       this.potions.set(res.potions);
@@ -620,6 +801,27 @@ export class GameStore {
     });
   }
 
+  // ---- Golens dos outros jogadores ----
+
+  /** Só leitura e opcional para o jogo: fica fora da fila e uma falha devolve `null`, sem aviso. */
+  async golemsWorld(): Promise<GolemsWorld | null> {
+    try {
+      return await firstValueFrom(this.api.golemsWorld());
+    } catch {
+      return null;
+    }
+  }
+
+  /** `null` volta ao nome automático. A resposta traz o jogador inteiro: não precisa refazer o state. */
+  setNickname(nickname: string | null): Promise<SetNicknameResult | null> {
+    return this.act(async () => {
+      const res = await this.withRetry(() => firstValueFrom(this.api.setNickname(nickname)));
+      this.player.set(res.player);
+      this.notify('success', `Agora você aparece como ${res.player.name}.`);
+      return res;
+    });
+  }
+
   claimMission(missionType: MissionType): Promise<ClaimMissionResult | null> {
     return this.act(async () => {
       const res = await this.withRetry(() => firstValueFrom(this.api.claimMission(missionType)));
@@ -683,6 +885,8 @@ export class GameStore {
     this.productions.set(s.productions);
     this.mineSlots.set(s.mineSlots ?? null);
     this.cartUpgrades.set(s.cartUpgrades ?? []);
+    this.veinUpgrades.set(s.veinUpgrades ?? []);
+    this.maxVeinFee.set(s.maxVeinFeePercent ?? null);
     this.workshop.set(s.workshop ?? []);
     this.potions.set(s.potions ?? null);
     this.ores.set(s.ores ?? []);
@@ -692,6 +896,8 @@ export class GameStore {
     if (!s.deposits && this.tab() === 'deposits') this.tab.set('mines');
     this.incursions.set(s.incursions ?? null);
     if (!s.incursions && this.tab() === 'incursions') this.tab.set('mines');
+    this.hasVeins.set(s.currentVein !== undefined);
+    this.currentVein.set(s.currentVein ?? null);
     this.loaded.set(true);
   }
 
@@ -907,9 +1113,10 @@ function sumOres(base: OreAmount[], extra: OreAmount[]): OreAmount[] {
 /** Texto do que um lote de mineração rendeu (toast e resumo da aba de minas). */
 export function formatMineSummary(s: MineSummary): string {
   const drops = s.drops.map((d) => `+${d.quantity} ${oreLabel(d.oreType)}`).join(', ');
+  const fee = s.fee?.length ? ` · taxa do dono: ${formatOres(s.fee)}` : '';
   const where = s.toCart ? ' (no vagonete)' : '';
   const extra = s.doubleDrops > 0 ? ` · ${s.doubleDrops} em dobro` : '';
-  return `${s.times}× minerado: ${drops}${where} · +${s.xpGained} XP${extra}${s.levelUp ? ' · Subiu de nível!' : ''}`;
+  return `${s.times}× minerado: ${drops || 'nada sobrou'}${where}${fee} · +${s.xpGained} XP${extra}${s.levelUp ? ' · Subiu de nível!' : ''}${s.veinDepleted ? ' · O veio acabou: escolha outra mina' : ''}`;
 }
 
 export function formatOres(list: OreAmount[]): string {

@@ -4,7 +4,7 @@ export type OreKind = 'Currency' | 'Gem' | 'Exclusive';
 /** O elemento de um minério é um chacra: Root (Raiz), Flow (Fluxo), Sun (Sol), Heart (Coração), Voice (Voz), Vision (Visão) e Crown (Coroa). Só o quartzo é Neutral. */
 export type Element = 'Neutral' | 'Root' | 'Flow' | 'Sun' | 'Heart' | 'Voice' | 'Vision' | 'Crown';
 export type SkillType = 'DoubleDrop' | 'MineSlots' | 'CartCapacity' | 'Workshop' | 'Deposits' | 'GemAttack'
-  | 'MaxEnergy' | 'MaxExploreEnergy' | 'Alchemy' | 'Incursions' | 'GolemCapacity';
+  | 'MaxEnergy' | 'MaxExploreEnergy' | 'Alchemy' | 'Incursions' | 'GolemCapacity' | 'VeinCapacity';
 export type ItemStage = 'Raw' | 'Polished' | 'Faceted';
 export type GemType = Exclude<OreType, 'Quartz'>;
 /** Estágios que atacam, defendem e saem da oficina (bruto não conta). */
@@ -17,7 +17,8 @@ export type MissionType =
   | 'DoubleDropTraining' | 'CartLevel3' | 'OpenDeposits' | 'NameMine' | 'MaxEnergyTraining' | 'DepositDepleted'
   | 'GemAttackTraining' | 'MaxExploreTraining' | 'CartLevel6'
   | 'AlchemyTraining' | 'FirstBrew' | 'FirstPotion' | 'AncestralBrew' | 'CartLevel2'
-  | 'IncursionTraining' | 'FirstIncursion' | 'RouteCleared' | 'GolemCapacityTraining';
+  | 'IncursionTraining' | 'FirstIncursion' | 'RouteCleared' | 'GolemCapacityTraining'
+  | 'VeinTraining' | 'VeinUpgrade';
 export type DailyMissionType = 'Login' | 'Energy' | 'Cart' | 'Quartz' | 'Gems' | 'Polish' | 'Facet' | 'Explore' | 'Brew';
 export type MissionStatus = 'Active' | 'Completed' | 'Claimed';
 
@@ -29,6 +30,12 @@ export interface Player {
   energy: number; maxEnergy: number; secondsPerEnergy: number; nextEnergyAtUtc: string | null;
   /** Segunda barra: só o contra-ataque e a extração de depósitos a gastam. */
   exploreEnergy: number; exploreMaxEnergy: number; exploreSecondsPerEnergy: number; nextExploreEnergyAtUtc: string | null;
+  /** Identidade pública: o que os outros jogadores veem. Ausente = servidor antigo, sem a lista de golens. */
+  publicId?: string;
+  /** Apelido ou nome automático ("Mineiro 4F2A"). */
+  name?: string;
+  /** Só o apelido escolhido; `null` = nome automático. */
+  nickname?: string | null;
 }
 /** O que falta para subir o PRÓXIMO nível de uma skill. `met: false` = bloqueada (subir dá `SkillLocked`, sem gastar o ponto). */
 export interface SkillRequirement {
@@ -48,6 +55,8 @@ export interface MineState {
   cartFullAtUtc: string | null; oresPerMinute: number;
   /** Nome dado pelo jogador; `null` = padrão "Mina N". Ausente = servidor antigo, que ainda não renomeia. */
   name?: string | null;
+  /** O veio desta mina, que só os outros jogadores mineram. Ausente = servidor antigo, sem veios. */
+  vein?: OwnVein;
 }
 export interface MissionReward { xp: number; ores: OreAmount[]; }
 export interface Mission {
@@ -73,6 +82,8 @@ export interface DailyClaimResult {
 export interface NextMine { mineNumber: number; cost: OreAmount[]; canAfford: boolean; hasSlot: boolean; }
 export interface NextCartUpgrade { level: number; capacity: number; cost: OreAmount[]; canAfford: boolean; skillAllows: boolean; }
 export interface MineCartUpgrade { mineNumber: number; cartLevel: number; next: NextCartUpgrade | null; }   // next null = nível máximo
+/** Ampliação do veio, no formato da do vagonete (`capacity` = tamanho do veio). */
+export interface MineVeinUpgrade { mineNumber: number; veinLevel: number; next: NextCartUpgrade | null; }
 export interface MineSlots { used: number; total: number; }               // total nunca fica abaixo de used
 export interface ProductionOption { focus: OreType; switchCost: OreAmount[]; drops: Drop[]; canAfford: boolean; }
 
@@ -268,6 +279,71 @@ export interface CollectIncursionResult {
   player: Player; inventory: InventoryRes; incursions: IncursionsState; collection: CollectionEntry[]; missions: Mission[];
 }
 
+/** Os golens dos outros jogadores (`GET /Shards/golems/world`). */
+export interface WorldPlayer { publicId: string; name: string; level: number; isBot: boolean; }
+export interface WorldIncursion {
+  route: number; name: string;
+  /** Total de câmaras da rota, não o de vencidas. */
+  chamberCount: number; chamberMinutes: number; sentAtUtc: string;
+  /** Só na lista dos que voltaram; `null` em rota. */
+  returnedAtUtc: string | null; routeCleared: boolean | null;
+  /** Só as já vencidas: o servidor não conta o que ainda não aconteceu. */
+  chambersCleared: { number: number; oreType: OreType; quantity: number }[];
+}
+export interface WorldGolem {
+  player: WorldPlayer;
+  /** Hoje só `Incursion`; ignore o que não conhecer. */
+  activity: string;
+  incursion?: WorldIncursion | null;
+}
+export interface GolemsWorld { serverTimeUtc: string; active: WorldGolem[]; returned: WorldGolem[]; }
+export interface SetNicknameRequest { nickname: string | null; }
+export interface SetNicknameResult { player: Player; }
+
+// ---- Veios (docs/PEDIDO-BACKEND-VEIOS.md): a energia é gasta na mina de outro jogador ----
+/** O veio de uma mina do próprio jogador; `occupant` = quem está minerando nela. */
+export interface OwnVein {
+  remaining: number; capacity: number; occupant: WorldPlayer | null;
+  // Os três abaixo: ausentes = servidor antigo, sem a taxa (docs/PEDIDO-BACKEND-TAXA-VEIO.md).
+  level?: number;
+  /** A taxa escolhida. Quem já estava na mina continua com a que valia quando entrou. */
+  feePercent?: number;
+  /** Minério da taxa a receber na próxima coleta; fica fora do vagonete. */
+  fee?: OreAmount[];
+}
+/** Uma mina que o jogador pode ocupar. */
+export interface AvailableVein {
+  owner: WorldPlayer; mineNumber: number; oreType: OreType; remaining: number; capacity: number;
+  /** Taxa do dono, em % do minério base; na mina ocupada, a fixada na ocupação. Ausente = servidor antigo. */
+  feePercent?: number;
+}
+export type VeinSort = 'fee';
+/** A mina que o jogador ocupa. `oreType` fica fixado na ocupação, mesmo que o dono troque a produção. */
+export interface Vein extends AvailableVein {
+  occupiedAtUtc: string;
+  /** Quando a vaga termina se ele não minerar mais. */
+  expiresAtUtc: string;
+}
+export interface Veins {
+  serverTimeUtc: string; current: Vein | null; available: AvailableVein[];
+  /** Só vem quando não há nenhuma mina que o jogador possa ocupar; o filtro de minério não muda isso. */
+  abandonedMine: { oreType: OreType } | null;
+}
+/** `ownerId` = publicId do dono. `feePercent` = a taxa vista na tela; se a mina cobra outra, `VeinFeeChanged`. */
+export interface OccupyVeinRequest { ownerId: string; mineNumber: number; feePercent?: number; }
+export interface OccupyVeinResult { current: Vein; }
+export interface MineVeinResult {
+  /** Minerações feitas; menor que `times` quando o veio acaba antes. */
+  mined: number;
+  /** O veio acabou e a vaga foi liberada. */
+  depleted: boolean;
+  /** O que foi para o dono da mina. Ausente = servidor antigo. */
+  fee?: OreAmount[];
+  /** `drops` já vem sem a taxa: pode ser vazio quando o único minério foi para o dono. */
+  drops: OreAmount[]; doubleDrops: number; xpGained: number; levelUp: boolean; player: Player;
+  current: Vein | null; inventory: OreAmount[]; missions: Mission[]; dailyMissions: DailyMission[];
+}
+
 /** Códigos de erro do servidor (`{ code, message }`). */
 export const SHARDS_ERROR_CODES = [
   'PlayerNotFound', 'MineNotFound', 'NotEnoughEnergy', 'CartEmpty', 'NoSkillPoints', 'SkillMaxLevel', 'InvalidSkill',
@@ -281,6 +357,9 @@ export const SHARDS_ERROR_CODES = [
   'InvalidCard', 'CardNotObtained', 'CardAlreadyClaimed',
   'IncursionNotFound', 'IncursionExpired', 'IncursionLocked', 'IncursionAlreadyDone', 'GolemBusy', 'InvalidSupplies',
   'IncursionNotRunning', 'IncursionNotFinished', 'GolemOverloaded',
+  'InvalidNickname', 'NicknameTaken',
+  'VeinNotFound', 'VeinOccupied', 'VeinRecovering', 'OwnVein', 'NoVein', 'AbandonedMineClosed',
+  'InvalidVeinFee', 'VeinFeeChanged', 'VeinUpgradeLocked', 'VeinMaxLevel',
 ] as const;
 export type ShardsErrorCode = (typeof SHARDS_ERROR_CODES)[number];
 
@@ -288,6 +367,9 @@ export interface ShardsState {
   serverTimeUtc: string; player: Player; skills: Skill[]; inventory: OreAmount[]; mines: MineState[];
   missions: Mission[]; nextMine: NextMine | null; productions: ProductionOption[]; mineSlots: MineSlots;
   cartUpgrades: MineCartUpgrade[];
+  /** Ausentes = servidor antigo, sem taxa nem ampliação do veio. */
+  veinUpgrades?: MineVeinUpgrade[];
+  maxVeinFeePercent?: number;
   workshop: WorkshopRecipe[];
   /** Ausente = servidor antigo, sem poções. */
   potions?: PotionsState;
@@ -299,6 +381,8 @@ export interface ShardsState {
   deposits: DepositsState | null;    // null enquanto a skill Deposits está no nível 0 (e não há depósito já atacado)
   /** `null` até a skill Incursions; ausente = servidor antigo. */
   incursions?: IncursionsState | null;
+  /** A mina de outro jogador que ele ocupa; ausente = servidor antigo, sem veios. */
+  currentVein?: Vein | null;
 }
 export interface MineRequest { times?: number; }                       // body opcional
 export interface MineResult {
@@ -310,7 +394,10 @@ export interface MineResult {
   cart?: MineState;
 }
 export interface CollectCartResult {
-  collected: OreAmount[]; total: number; cart: MineState; inventory: OreAmount[]; missions: Mission[]; dailyMissions: DailyMission[];
+  collected: OreAmount[]; total: number;
+  /** Taxa dos visitantes entregue junto; não entra em `collected` nem em `total`. */
+  fee?: OreAmount[];
+  cart: MineState; inventory: OreAmount[]; missions: Mission[]; dailyMissions: DailyMission[];
 }
 export interface SetProductionRequest { focus: OreType; }
 export interface SetProductionResult { mine: MineState; collected: OreAmount[]; spent: OreAmount[]; inventory: OreAmount[]; missions: Mission[]; }
@@ -318,6 +405,9 @@ export interface RenameMineRequest { name: string | null; }             // null 
 /** `missions` ausente = servidor antigo, sem a missão `NameMine`. */
 export interface RenameMineResult { mine: MineState; missions?: Mission[]; }
 export interface UpgradeCartResult { mine: MineState; collected: OreAmount[]; spent: OreAmount[]; inventory: OreAmount[]; missions: Mission[]; }
+export interface SetVeinFeeRequest { feePercent: number; }
+export interface SetVeinFeeResult { mine: MineState; }
+export interface UpgradeVeinResult { mine: MineState; spent: OreAmount[]; inventory: OreAmount[]; missions: Mission[]; }
 export interface UnlockMineResult { mine: MineState; inventory: OreAmount[]; missions: Mission[]; }
 export interface DistributeSkillRequest { skillType: SkillType; }
 export interface DistributeSkillResult { skills: Skill[]; skillPoints: number; missions: Mission[]; }

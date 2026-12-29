@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { AttackResult, Deposit, DepositsState, DailyMission, DailyState, IncursionsState, IncursionStatus, Mission, Player } from '../models/shards.model';
+import { AttackResult, AvailableVein, Deposit, MineVeinResult, Vein, Veins, DepositsState, DailyMission, DailyState, IncursionsState, IncursionStatus, Mission, Player } from '../models/shards.model';
 import { GameStore } from './game.store';
 
 const reward = { xp: 1, ores: [] };
@@ -96,6 +96,13 @@ describe('GameStore', () => {
   it('goToSkills abre a aba de habilidades', () => {
     store.goToSkills();
     expect(store.tab()).toBe('skills');
+  });
+
+  it('goToGems abre a Oficina nas gemas, mesmo com as poções abertas antes', () => {
+    store.workshopView.set('potions');
+    store.goToGems();
+    expect(store.tab()).toBe('workshop');
+    expect(store.workshopView()).toBe('gems');
   });
 
   it('skill() acha a skill pelo tipo e traz o pré-requisito do servidor', () => {
@@ -355,6 +362,208 @@ describe('GameStore', () => {
     expect(await done).toBeNull();
     expect(store.notice()?.kind).toBe('error');
     expect(store.mines()[0].name).toBe('Antigo');
+  });
+
+  // ---- Veios ----
+
+  const owner = { publicId: 'dono', name: 'Toca do Rubi', level: 9, isBot: false };
+  const available = (over: Partial<AvailableVein> = {}): AvailableVein => ({ owner, mineNumber: 2, oreType: 'Ruby', remaining: 300, capacity: 300, ...over });
+  const vein = (remaining: number): Vein => ({ ...available({ remaining }), occupiedAtUtc: '2026-11-13T11:00:00Z', expiresAtUtc: '2026-11-16T12:00:00Z' });
+  const veinsList = (over: Partial<Veins> = {}): Veins => ({ serverTimeUtc: '2026-11-13T12:00:00Z', current: null, available: [available()], abandonedMine: null, ...over });
+  const veinMined = (over: Partial<MineVeinResult> = {}): MineVeinResult => ({
+    mined: 10, depleted: false, drops: [{ oreType: 'Ruby', quantity: 10 }], doubleDrops: 0, xpGained: 30, levelUp: false, player: player({ energy: 90 }),
+    current: vein(290), inventory: [{ oreType: 'Ruby', quantity: 10 }], missions: [], dailyMissions: [], ...over,
+  });
+  const wait = () => new Promise((r) => setTimeout(r));
+
+  it('veio: minerar envia só o que cabe e aplica a resposta', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.player.set(player());
+    store.currentVein.set(vein(12));
+    expect(store.mineVein(10)).toBe(10);
+    expect(store.veinLeft()).toBe(2);
+    expect(store.mineVein(10)).toBe(2);
+    await wait();
+    const req = http.expectOne('/api/Shards/veins/mine');
+    expect(req.request.body).toEqual({ times: 12 });
+    req.flush(veinMined({ mined: 12, depleted: true, current: null }));
+    await wait();
+    http.expectOne('/api/Shards/veins').flush(veinsList());
+    await wait();
+
+    expect(store.inventory()).toEqual([{ oreType: 'Ruby', quantity: 10 }]);
+    expect(store.currentVein()).toBeNull();
+    expect(store.busy()).toBe(false);
+    expect(store.notice()?.text).toContain('O veio acabou');
+    expect(store.veins()?.available.length).toBe(1);
+  });
+
+  it('veio esgotado antes do previsto: o resto da fila não é enviado e a energia volta', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.player.set(player({ energy: 150, maxEnergy: 150 }));
+    store.currentVein.set(vein(300));
+    store.mineVein(150);
+    await wait();
+    http.expectOne('/api/Shards/veins/mine').flush(veinMined({ mined: 40, depleted: true, current: null, player: player({ energy: 110, maxEnergy: 150 }) }));
+    await wait();
+    http.expectNone('/api/Shards/veins/mine');
+    expect(store.availableEnergy()).toBe(110);
+    expect(store.lastMine()?.times).toBe(40);
+  });
+
+  it('veio: sem vaga, avisa, refaz o state e recarrega a lista', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.player.set(player());
+    store.currentVein.set(vein(300));
+    store.mineVein(10);
+    await wait();
+    http.expectOne('/api/Shards/veins/mine').flush({ code: 'NoVein', message: 'x' }, { status: 400, statusText: 'Bad Request' });
+    await wait();
+    http.expectOne('/api/Shards/veins').flush(veinsList());
+    http.expectOne('/api/Shards/state').flush({ ...stateStub(), currentVein: null });
+    await wait();
+    expect(store.notice()?.kind).toBe('error');
+    expect(store.currentVein()).toBeNull();
+    expect(store.hasVeins()).toBe(true);
+    expect(store.availableEnergy()).toBe(100);
+  });
+
+  it('servidor antigo (sem `currentVein`) mantém a mineração na própria mina', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    void store.load();
+    await wait();
+    http.expectOne('/api/Shards/state').flush(stateStub());
+    await wait();
+    expect(store.hasVeins()).toBe(false);
+  });
+
+  it('ocupar envia antes as minerações da mina antiga', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.player.set(player());
+    store.currentVein.set(vein(300));
+    store.mineVein(10);
+    const done = store.occupyVein(available({ mineNumber: 1 }));
+    await wait();
+    http.expectNone('/api/Shards/veins/occupy');
+    http.expectOne('/api/Shards/veins/mine').flush(veinMined());
+    await wait();
+    const req = http.expectOne('/api/Shards/veins/occupy');
+    expect(req.request.body).toEqual({ ownerId: 'dono', mineNumber: 1 });
+    req.flush({ current: { ...vein(300), mineNumber: 1 } });
+    expect(await done).not.toBeNull();
+    expect(store.currentVein()?.mineNumber).toBe(1);
+    expect(store.notice()?.text).toBe('Você agora minera na Mina 1 de Toca do Rubi.');
+  });
+
+  it('mina tomada por outro: mantém a atual e recarrega a lista', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    store.currentVein.set(vein(300));
+    const done = store.occupyVein(available({ mineNumber: 1 }));
+    await wait();
+    http.expectOne('/api/Shards/veins/occupy').flush({ code: 'VeinOccupied', message: 'x' }, { status: 400, statusText: 'Bad Request' });
+    await wait();
+    http.expectOne('/api/Shards/state').flush({ ...stateStub(), currentVein: vein(300) });
+    expect(await done).toBeNull();
+    http.expectOne('/api/Shards/veins');
+    expect(store.currentVein()?.mineNumber).toBe(2);
+    expect(store.notice()?.text).toContain('chegou primeiro');
+  });
+
+  it('mina abandonada usa a própria rota', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.player.set(player());
+    store.mineAbandoned(10);
+    await wait();
+    http.expectOne('/api/Shards/veins/abandoned/mine').flush(veinMined({ current: null }));
+    await wait();
+    expect(store.lastMine()?.times).toBe(10);
+    expect(store.currentVein()).toBeNull();
+  });
+
+  it('trocar o filtro descarta a resposta da consulta anterior', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    void store.loadVeins();
+    void store.filterVeins('Ruby');
+    http.expectOne('/api/Shards/veins?oreType=Ruby').flush(veinsList({ available: [] }));
+    http.expectOne('/api/Shards/veins').flush(veinsList());
+    await wait();
+    expect(store.veins()?.available).toEqual([]);
+  });
+
+  // ---- Taxa e ampliação do veio ----
+
+  it('ocupar envia a taxa vista na tela, e o resumo mostra o que foi para o dono', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.player.set(player());
+    const done = store.occupyVein(available({ feePercent: 10 }));
+    await wait();
+    const req = http.expectOne('/api/Shards/veins/occupy');
+    expect(req.request.body).toEqual({ ownerId: 'dono', mineNumber: 2, feePercent: 10 });
+    req.flush({ current: { ...vein(300), feePercent: 10 } });
+    await done;
+
+    store.mineVein(10);
+    await wait();
+    http.expectOne('/api/Shards/veins/mine').flush(veinMined({ drops: [{ oreType: 'Ruby', quantity: 9 }], fee: [{ oreType: 'Ruby', quantity: 1 }] }));
+    await wait();
+    expect(store.notice()?.text).toContain('+9 Rubi · taxa do dono: 1 Rubi');
+  });
+
+  it('taxa mudou antes de ocupar: avisa, não entra e recarrega a lista', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const done = store.occupyVein(available({ feePercent: 0 }));
+    await wait();
+    http.expectOne('/api/Shards/veins/occupy').flush({ code: 'VeinFeeChanged', message: 'x' }, { status: 400, statusText: 'Bad Request' });
+    await wait();
+    http.expectOne('/api/Shards/state').flush({ ...stateStub(), currentVein: null });
+    expect(await done).toBeNull();
+    http.expectOne('/api/Shards/veins').flush(veinsList({ available: [available({ feePercent: 10 })] }));
+    await wait();
+    expect(store.currentVein()).toBeNull();
+    expect(store.notice()?.text).toContain('mudou a taxa');
+    expect(store.veins()?.available[0].feePercent).toBe(10);
+  });
+
+  it('ordenar por taxa pede a ordem ao servidor e mantém o filtro', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    store.veinFilter.set('Ruby');
+    void store.sortVeins('fee');
+    http.expectOne('/api/Shards/veins?oreType=Ruby&sort=fee').flush(veinsList());
+    await wait();
+    expect(store.veinSort()).toBe('fee');
+  });
+
+  it('coletar só a taxa não fala em vagonete', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const done = store.collectCart(1);
+    await wait();
+    http.expectOne('/api/Shards/mines/1/collect-cart').flush({
+      collected: [], total: 0, fee: [{ oreType: 'Ruby', quantity: 4 }], cart: cartMine(0), inventory: [{ oreType: 'Ruby', quantity: 4 }], missions: [], dailyMissions: [],
+    });
+    await wait();
+    http.expectOne('/api/Shards/state').flush(stateStub());
+    await done;
+    expect(store.notice()?.text).toBe('Taxa recebida: 4 Rubi.');
+  });
+
+  it('definir a taxa aplica a mina da resposta sem refazer o state', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    setNow(store, NOW);
+    store.mines.set([{ ...cartMine(0), asOfMs: NOW }]);
+    const done = store.setVeinFee(1, 7);
+    await wait();
+    const req = http.expectOne('/api/Shards/mines/1/vein-fee');
+    expect(req.request.body).toEqual({ feePercent: 7 });
+    req.flush({ mine: { ...cartMine(0), vein: { remaining: 300, capacity: 300, occupant: null, level: 0, feePercent: 7, fee: [] } } });
+    expect(await done).not.toBeNull();
+    http.expectNone('/api/Shards/state');
+    expect(store.mines()[0].vein?.feePercent).toBe(7);
   });
 
   it('na virada da semana reconsulta o state uma vez', async () => {

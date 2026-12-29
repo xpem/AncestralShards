@@ -16,6 +16,7 @@ const SKILL_INFO: Record<string, { label: string; description: string } | undefi
   Alchemy: { label: 'Alquimia', description: 'Cada nível libera uma poção na Oficina: mineração, exploração e o Elixir Ancestral.' },
   MaxExploreEnergy: { label: 'Exploração máxima', description: 'Aumenta a barra de exploração. A velocidade de recarga não muda.' },
   Incursions: { label: 'Incursões', description: 'Cada nível libera uma rota semanal para o golem.' },
+  VeinCapacity: { label: 'Veio Profundo', description: 'Libera a ampliação do veio, até este nível, em cada mina. Veios maiores atraem mais visitantes.' },
   GolemCapacity: { label: 'Carga do golem', description: 'Aumenta quantas gemas o golem leva em uma incursão.' },
 };
 
